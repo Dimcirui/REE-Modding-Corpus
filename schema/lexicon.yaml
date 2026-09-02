@@ -1,0 +1,452 @@
+# 术语·黑话·别名表
+#
+# 三个用途：
+#   1. 检索：把提问者的黑话映射到正规术语 —— 这就是 IR 里的「查询扩展」(query expansion)
+#   2. 画像：提问者用哪一层的黑话，是判定其技术层级的最强信号
+#   3. 引擎判别：黑话本身常常暴露引擎（「灰白格子」= MT 侧，「橙白棋盘」= RE 侧）
+#
+# spike-00 F5：条目必须带 engine 字段。
+#    MT 与 RE 是两套术语体系，绝不能映射到同一个 canonical，
+#    否则检索会跨引擎串味（用户问 mdf2 被喂 mrl3）。
+#
+# 初期手写。不用 embedding 自动发现同义词：技术词表规模小、精度要求高，
+# 手工表的收益远高于自动抽取（对比 MaiBot/LPMM 的取舍）。
+
+version: 0.2.0
+updated: 2026-08-02
+
+terms:
+  # ══ L1 层信号：只描述可见现象，不含任何工具/格式词 ══════════════
+
+  - canonical: 贴图缺失（MT 侧）
+    aliases: [掉贴图, 灰白格子, 白模]
+    # 「变成格子」已移到下面的同形词条目 —— 不带颜色的说法不可绑定单一引擎（F95）
+    engine: [MT_Framework]
+    level_signal: L1
+    stage_hint: [S5_material, S8_ingame]
+    note: mrl3 里找不到对应材质或贴图路径无效
+
+  - canonical: 材质缺失（RE 侧）
+    aliases: [橙白棋盘, 橙白格子, 橙色方块]
+    engine: [RE_Engine]
+    level_signal: L1
+    stage_hint: [S8_ingame, S5_material]
+    note: |
+      mesh 与 mdf2 材质数/名不匹配。**与「灰白格子」不是同一个术语**。
+      只有**带颜色**的说法才是引擎标记 —— 裸「棋盘格」见下面的同形词条目。
+
+  # 同形**部位**词（2026-08-16）：与下面的同形症状词是**不同的歧义轴** ——
+  #    那个是「哪个引擎」，这个是「槽位 还是 模型区域」。
+  #    这类词**不能直接落到文件/路径/上限上**，必须先澄清。
+  - canonical: 部位词（槽位 or 模型区域，未定）
+    aliases: [头部, 头, 脸, 脸部, 头发, 刘海, 裙子, 裙摆, 袖子, 腰, 腿, 手臂,
+      身体, body, helm, arm, wst, leg, 部位, 槽位, 五件部位]
+    engine: [RE_Engine, MT_Framework]
+    ambiguous_slot_vs_region: true
+    level_signal: L2
+    stage_hint: [S_extract, S7_package, S4_physics]
+    note: |
+      **同一个部位名词有两个所指，而且两者可以完全对不上：**
+        · **装备槽位** —— 游戏认的格子，由「你替换哪个文件/路径」决定
+        · **模型区域** —— 模型上看得见的那一块，由你怎么建模决定
+      **用户默认说的是模型区域**；而教程/工具文档/本库里写「部位」时**通常指槽位**。
+      槽位可以随便塞：整个模型（含脸和头发）做进 `body`、裙子做到 `arm`、
+      头发做到 `wst` 都是常见做法 ⇒ **从部位名词推不出他在改哪个文件**。
+      命中本条且接下来要落到**文件 / 路径 / 槽位上限 / 物理格式**时，
+      必须先问「这块是做在哪个装备部位上的」，见 taxonomy.clarification_rules。
+      详见 knowledge/atoms/s_extract-slot-vs-model-region.md
+
+  # 同形症状词（F95）：两侧都有这个现象，但机制与排查步骤完全不同。
+  #    这类词**不能当引擎标记**，必须触发澄清。
+  - canonical: 棋盘格（引擎未定）
+    aliases: [棋盘格, checkerboard, 格子, 变成格子]
+    engine: [RE_Engine, MT_Framework]
+    ambiguous_across_engines: true
+    level_signal: L1
+    stage_hint: [S8_ingame, S5_material]
+    note: |
+      **两侧都会出现，机制不同，排查步骤不可互换：**
+        · RE 侧 = mesh 与 mdf2 的材质**数量或名字**不匹配（数量必须精确相等）；
+        · MT 侧 = mod3 网格名里的材质名与 mrl3 的 materialNameHash 对不上，
+          且旧文说会**直接加载失败**。
+      命中本条时必须先问引擎，见 taxonomy.clarification_rules。
+      带颜色的「橙白棋盘」/「灰白格子」才可直接判定引擎。
+
+  - canonical: 模型显示异常
+    aliases: [炸模, 模型炸了, 穿模, 模型没了]
+    engine: [RE_Engine, MT_Framework]
+    level_signal: L1
+    stage_hint: [S8_ingame, S3_vertexgroup]
+
+  # ── 以下条目来自真实语料重挖（F31）。真实查询里 alias_covered=false 占 15/17，
+  #    说明凭记忆写词表严重不足。这些是两条排错链的入口症状词，缺了检索层就命中不了。
+  - canonical: 材质发黑
+    aliases: [发黑, 模型发黑, 材质不显示, 贴图效果没有, 不显示材质贴图]
+    engine: [RE_Engine]
+    level_signal: L1
+    stage_hint: [S8_ingame]
+    note: 与「橙白棋盘」「完全无变化」是三种不同成因，不可混答。根因常为名称含小数点
+
+  - canonical: 物理抽搐
+    aliases: [抽搐, 抖动, 乱抖, 疯狂晃, 一直动]
+    engine: [RE_Engine, MT_Framework]
+    level_signal: L1
+    stage_hint: [S4_physics]
+    note: 待补原子（eval q036 缺口）
+
+  - canonical: 透明重叠三角面
+    aliases: [三角面, 透明穿插, 透明材质重叠, 半透明闪]
+    engine: [RE_Engine, MT_Framework]
+    level_signal: L3
+    stage_hint: [S5_material]
+
+  - canonical: 碰撞体被顶起
+    aliases: [顶起来, 被撑开, 裙子被顶]
+    engine: [RE_Engine]
+    level_signal: L3
+    stage_hint: [S4_physics]
+
+  - canonical: 湿身效果
+    aliases: [常驻湿润, 湿润效果, 皮肤湿, 湿身]
+    engine: [RE_Engine]
+    level_signal: L3
+    stage_hint: [S5_material]
+    note: 待补原子（eval q046 缺口）。相关背景：RE Engine 用 UV2 承载血迹与湿身
+
+  - canonical: 运行时热更新
+    aliases: [热更新, 热重载, 不重启游戏, 实时生效]
+    engine: [RE_Engine]
+    level_signal: L3
+    stage_hint: [S5_material]
+    note: MHWs 侧答案是 MDFXL（见 reference/tools.yaml）
+
+  - canonical: 三次元模型
+    aliases: [三次元, 3次元, 真人模型, 写实模型]
+    engine: [RE_Engine]
+    level_signal: L2
+    stage_hint: [S5_material, S8_ingame]
+    note: 社区用语，指写实风格的自制模型。常与皮肤材质、发黑问题一同出现
+
+  - canonical: 求助称呼（非术语）
+    aliases: [大手子, 大佬, 佬, 亮哥]
+    engine: []
+    level_signal: null
+    stage_hint: []
+    note: |
+      纯称呼，无检索价值，应在查询预处理阶段剔除以免污染 BM25。
+      但「亮哥」等具体人名可能指向未登记的第三方工具（见 eval q043）。
+
+  - canonical: 顶点拉丝
+    aliases: [拉丝, 尖刺, 顶点飞出去, vertex spikes]
+    engine: [RE_Engine, MT_Framework]
+    level_signal: L1
+    stage_hint: [S3_vertexgroup]
+    note: 零权重顶点导致
+
+  - canonical: 游戏崩溃
+    aliases: [闪退, 进游戏就崩, 卡加载, 无限加载, 加载转圈, 黑屏]
+    engine: [RE_Engine, MT_Framework]
+    level_signal: L1
+    stage_hint: [S8_ingame, S7_package, S_extract]
+    note: 高严重度。多为资源引用失败或 patch pak 用错
+
+  - canonical: 性能卡顿
+    aliases: [卡顿, 掉帧, 下雨卡, 入水卡, 射击卡顿]
+    engine: [RE_Engine]
+    level_signal: L1
+    stage_hint: [S8_ingame]
+    note: 常见根因是 UV2 损坏，与显卡无关
+
+  # ══ L2 层信号：会说流程和面板，但不懂机制 ═══════════════════════
+
+  - canonical: 顶点组重命名
+    aliases: [改顶点组, 转顶点组, 权重改名]
+    engine: [RE_Engine, MT_Framework]
+    level_signal: L2
+    stage_hint: [S3_vertexgroup]
+
+  - canonical: 骨架对齐
+    aliases: [对骨骼, 对上骨架, 套骨架]
+    engine: [RE_Engine, MT_Framework]
+    level_signal: L2
+    stage_hint: [S2_skeleton]
+
+  - canonical: 批量导出
+    aliases: [一键导出, 批导]
+    engine: [RE_Engine, MT_Framework]
+    level_signal: L2
+    stage_hint: [S6_export]
+
+  - canonical: mod 打包
+    aliases: [怎么打包, modinfo.ini, thumbnail.png, Fluffy 包结构, natives 目录]
+    engine: [RE_Engine]
+    level_signal: L2
+    stage_hint: [S7_package]
+
+  - canonical: patch pak
+    aliases: [Create Pak Patch, loose file 不生效, 贴图没换上]
+    engine: [RE_Engine]
+    level_signal: L2
+    stage_hint: [S7_package, S_extract]
+    note: |
+      「MH Wilds/RE9+ 贴图必须进 patch pak」这句**已过时**（作者校对 G12）：
+      新版 REFramework 让 loose file 也能加载。触发 engine_generation 澄清。
+
+  # 2026-08-10 拆出来：`pak_mods` 原来只是 patch pak 的一个别名 ——
+  #   但它是**一套独立机制**（REFramework 的目录加载 + 路径改写），
+  #   而且用户问它时问的是"谁覆盖谁 / 为什么没生效"，不是"怎么打包"。
+  - canonical: pak_mods
+    aliases: [pak mods, LoadPakDirectory, IntegrityCheckBypass_LoadPakDirectory,
+      pak 放哪, pak 加载顺序, pak 优先级, 多个 pak 谁赢, pak 没生效, 不用改名成 patch pak]
+    engine: [RE_Engine]
+    level_signal: L2
+    stage_hint: [S7_package, S8_ingame]
+    note: |
+      仅 TDB ≥ 81（Wilds / MHS3 / RE9 / Pragmata）；**默认开**；扩展名大小写敏感。
+      机制 = 把游戏自报的 patch 数量撑大，再把路径改写到 pak_mods 里。
+
+  - canonical: loose file 加载
+    aliases: [LooseFileLoader, LooseFileLoader_Enabled, 散文件, 散文件没生效,
+      natives 放了没反应, 散文件和 pak 哪个生效, 谁覆盖谁, 改了文件没变化]
+    engine: [RE_Engine]
+    level_signal: L2
+    stage_hint: [S7_package, S8_ingame]
+    note: |
+      散文件**赢过一切 pak**（判定发生在算哈希那一层，早于 pak 查找），
+      但这个开关**默认是关的** —— 与 pak_mods 的默认值方向相反。
+
+  - canonical: 提取游戏文件
+    aliases: [解包, 提取 pak, RETool, RE Asset Library, list 文件]
+    engine: [RE_Engine]
+    level_signal: L2
+    stage_hint: [S_extract]
+
+  # ══ L3 层信号：能定位、懂参数 ══════════════════════════════════
+
+  - canonical: 负权重
+    aliases: [负的权重, 权重是负数, 4wt, IANonSkin4wtColor]
+    engine: [MT_Framework]
+    level_signal: L3
+    stage_hint: [S3_vertexgroup]
+    note: |
+      不存在的概念。成因是旧流程对权重数据结构**一个字节的理解错误**，
+      导致总权重数超过 4 时后半部分被错误解读，于是社区得出「限制到 4」的经验。
+      MHW Model Editor 已完全修正，移除 4wt/8wt 区分与 IANonSkin4wtColor 标签，
+      默认用 8wt。见 s4-mod3-weight-8wt-current / s4-jigglebone-weight-limit-4（已取代）
+
+  - canonical: 8 权重上限
+    aliases: [8wt, 八权重, 权重上限, 8 weights per vertex, Limit Total]
+    engine: [RE_Engine, MT_Framework]
+    level_signal: L3
+    stage_hint: [S3_vertexgroup]
+    note: 两套引擎共有的约束
+
+  - canonical: 归位
+    aliases: [Realign, 对齐到骨骼, Realign Chains with Target]
+    engine: [MT_Framework]
+    level_signal: L3
+    stage_hint: [S4_physics]
+
+  - canonical: 矩阵归零
+    aliases: [RE Engine 矩阵归零, 重置旋转矩阵]
+    engine: [RE_Engine]
+    level_signal: L3
+    stage_hint: [S1_pose]
+    note: 有 RE9 例外 —— 触发 game 维度澄清
+
+  - canonical: 物理权重降级
+    aliases: [降级, 权重降级, 物理骨权重合并]
+    engine: [RE_Engine, MT_Framework]
+    level_signal: L3
+    stage_hint: [S4_physics]
+
+  - canonical: 移植物理骨骼
+    aliases: [移植物理骨, 搬物理, 移植链]
+    engine: [RE_Engine, MT_Framework]
+    level_signal: L3
+    stage_hint: [S4_physics]
+
+  - canonical: 拆分物理骨
+    aliases: [拆物理骨, 过 255, 骨骼超上限]
+    engine: [MT_Framework]
+    game_hint: [MHWI]
+    level_signal: L3
+    stage_hint: [S4_physics]
+    note: 255 骨骼上限是 MT Framework 特有约束
+
+  - canonical: 网格命名规则
+    aliases: [Group Sub 命名, Group_0_Sub_1, Group_0_Sub_0, 双下划线, 网格名怎么起,
+              Rename Meshes, NO_MATERIAL, LOD_0_]
+    engine: [RE_Engine, MT_Framework]
+    level_signal: L3
+    stage_hint: [S6_export]
+    note: |
+      `Group_X_Sub_Y__MaterialName`。**两套引擎的命名格式相同**——
+      但这是**工具链层面的统一**（MHWME 采用了与 RE-Mesh-Editor 相同的约定），
+      不是引擎巧合。组号的具体语义两侧各算各的，不可互推。
+
+  - canonical: 刀鞘（独立文件）
+    aliases: [saya, 鞘, 刀鞘, 剑鞘, 刀鞘没换, 鞘还是原来的]
+    engine: [MT_Framework]
+    game_hint: [MHWI]
+    level_signal: L2
+    stage_hint: [S6_export, S7_package]
+    note: 武器目录里带 saya 的 mod3 是刀鞘，与武器本体是两个文件。「刀鞘没变」的第一嫌疑是漏换这个文件
+
+  - canonical: UV2
+    aliases: [第二套 UV, 血迹贴图, 湿身效果]
+    engine: [RE_Engine]
+    level_signal: L3
+    stage_hint: [S6_export, S8_ingame]
+
+  # ══ 贴图槽位：两套体系严格分开 ══════════════════════════════════
+
+  # ── MT Framework：槽位名 ──
+  - canonical: AlbedoMap
+    aliases: [BM, BML, 色彩贴图, 底色, 漫反射]
+    engine: [MT_Framework]
+    format: [mrl3]
+    level_signal: L3
+    stage_hint: [S5_material]
+
+  - canonical: NormalMap
+    aliases: [NM, 法线, 法线贴图]
+    engine: [MT_Framework]
+    format: [mrl3]
+    level_signal: L3
+    stage_hint: [S5_material]
+
+  - canonical: RMTMap
+    aliases: [RMT, 粗糙金属贴图]
+    engine: [MT_Framework]
+    format: [mrl3]
+    level_signal: L3
+    stage_hint: [S5_material]
+
+  - canonical: ColorMaskMap
+    aliases: [CMM, 变色贴图, 染色贴图]
+    engine: [MT_Framework]
+    format: [mrl3]
+    level_signal: L3
+    stage_hint: [S5_material]
+
+  # ── RE Engine：后缀编码通道内容 ──
+  - canonical: ALBD / ALBM
+    aliases: [albd, albm, AlbedoDielectric, AlbedoMetallic]
+    engine: [RE_Engine]
+    format: [tex, mdf2]
+    level_signal: L3
+    stage_hint: [S5_material]
+    reference: reference/re-texture-types.yaml
+
+  - canonical: NRMR / NRRx 系列
+    aliases: [nrmr, nrrc, nrra, nrro, nrrt, NormalRoughness]
+    engine: [RE_Engine]
+    format: [tex, mdf2]
+    level_signal: L3
+    stage_hint: [S5_material]
+    reference: reference/re-texture-types.yaml
+    note: RE 侧把粗糙度塞进法线贴图通道；MT 侧有独立 RMT。两者不同构
+
+  - canonical: ATOS / ATOC 系列
+    aliases: [atos, atoc, acot, atod, scot]
+    engine: [RE_Engine]
+    format: [tex, mdf2]
+    level_signal: L3
+    stage_hint: [S5_material]
+    reference: reference/re-texture-types.yaml
+
+  - canonical: GL/DX 法线翻转
+    aliases: [绿通道翻转, G 通道反了, 法线方向不对, 凹凸反了]
+    engine: [RE_Engine, MT_Framework]
+    level_signal: L3
+    stage_hint: [S5_material]
+
+  # ══ L4–L5 层信号：字段名、源码级词汇 ═══════════════════════════
+
+  - canonical: 假头法
+    aliases: [FakeBone, 假骨法, End 骨生成]
+    engine: [RE_Engine]
+    game_hint: [RE4]
+    level_signal: L4
+    stage_hint: [S9_advanced]
+
+  - canonical: fbxskel
+    aliases: [骨架文件, 改骨架比例, .fbxskel]
+    engine: [RE_Engine]
+    level_signal: L4
+    stage_hint: [S2_skeleton]
+
+  - canonical: chain_role
+    aliases: [链角色, 链首标记, main_continue]
+    engine: [RE_Engine, MT_Framework]
+    level_signal: L5
+    stage_hint: [S4_physics]
+
+  - canonical: parts_mask
+    aliases: [部位掩码]
+    engine: [RE_Engine]
+    level_signal: L5
+    stage_hint: [S6_export]
+
+  - canonical: 预设 main/aux/exclude 字段
+    aliases: [aux 列表, exclude 列表, 预设 JSON 结构]
+    engine: [RE_Engine, MT_Framework]
+    level_signal: L5
+    stage_hint: [S9_advanced]
+
+  - canonical: PFB / USER 文件
+    aliases: [pfb, user 文件, prefab, 预制体, 预制体文件, scn, RSZ, RszTool,
+              组件调用, 调用关系, 调用路径, 我改的文件没被调用]
+    engine: [RE_Engine]
+    level_signal: L4
+    stage_hint: [S_extract, S8_ingame, S4_physics]
+    note: |
+      pfb = prefab 预制体 —— 规定网格 / 材质 / 物理 / 碰撞 / shell fur / 布料模拟的**调用**。
+      它是「调用清单」而非资产本身，所以是「我改了但没效果」类提问的分叉点。
+      → s_extract-pfb-prefab-declares-components
+      `level_signal` 从 L5 降为 L4：pfb 已经是**排查动作**（q042 / q044 都是普通制作者在问），
+      不再是只有工具作者才碰的东西。
+
+# 世代识别词 —— 命中即提示提问者可能在看旧教程
+era_markers:
+  legacy_279:
+    - Blender 2.79
+    - Mod3-MHW-Importer
+    - CTC-MHW-Editor
+    - CTC Tools
+    - Create CTC File
+    # 以下四条是「概念级」世代识别词：提问里出现它们，说明对方读的是旧 wiki
+    # ——因为这些概念在当前工具链里已经不存在或已被自动处理
+    - Split Weight Notation
+    - Coerce Fourth Negative Weight
+    - IANonSkin4wtColor
+    # 旧 wiki Mod3-Structure-Notes 写错的归一化除数。谁提到这两个数字，
+    # 就是在照旧文推算权重 —— 正确的除数是 1023
+    - 2^9-1
+    - 2^7-1
+  current:
+    - Blender 4.
+    - MHW Model Editor
+    - RE-Mesh-Editor
+    - RE Chain Editor
+    - Modding Toolkit
+
+# 引擎识别词 —— 命中即可确定 engine，无需向用户澄清
+# 此前这两行**全是技术术语，一个游戏俗称都没有** —— 而真实用户
+#    张口就是「世界」「冰原」「荒野」。M5 第一轮暴露了后果（F175）：
+#    临时 agent 把「**世界**的材质有没有发光强度参数」里的「世界」
+#    读成了**场景/环境材质**，然后整段回答都在讨论"世界材质属于哪类主材质"。
+#    提问者说的是**《怪物猎人：世界》**。
+#
+#    判据：**engine_markers 里必须有俗称，不能只有术语。**
+#    术语（mod3 / chain2）是**已经懂的人**才会用的词 ——
+#    而最需要引擎判定的恰恰是**不懂的人**（L1），他们只会说游戏名。
+engine_markers:
+  RE_Engine:   [mesh, mdf2, chain, chain2, clsp, fbxskel, pfb, pak, REFramework, Fluffy, 橙白棋盘,
+                # ── 游戏俗称（RE 侧）──
+                荒野, 怪物猎人荒野, MHWs, Wilds, 生化, 生化危机, RE4, RE9]
+  MT_Framework: [mod3, mrl3, ctc, ccl, nativePC, 灰白格子, MhBone,
+                 Master Material Type, mmtrName, PL_Hair_Mt, Standard_Mt, Ch_Pl_Standard_Mt,
+                 # ── 游戏俗称（MT 侧）「世界」是最高频的一个，此前完全没有 ──
+                 世界, 怪物猎人世界, 冰原, MHW, MHWI, Iceborne, 大师位]
