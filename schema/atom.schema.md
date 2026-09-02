@@ -189,10 +189,9 @@ mod3 / mrl3 / ctc / ccl 的格式是社区逆向出来的
 可接受的凭据是**语料内自证** —— 例如反复说 "my mod manager" 并讨论自家实现；
 不可接受的是「这个名字看起来就是那个工具的作者」。
 
-> 已登记一个：`fluffy-mod-manager` → Discord handle `FluffyQuack`。
-> 而 `NSA Cloud`（疑似 RE Mesh / RE Chain Editor 作者）**故意没登记** ——
-> 语料里只有维护者口吻，**没有自证**。他的话现在只作为
-> `reference/planned-atoms.yaml` 里的缺口线索存在。
+> 本仓公开样例不含 `community_handles` 登记表 —— 那张表把聊天里的显示名对应到
+> 具体的人，属于不该公开的一类。这里只保留判据本身：
+> **有自证的登记、只有「口吻像」的不登记**，后者的发言降级为缺口线索而不是来源。
 
 ### `severity` 与 `necessity` 为什么是独立维度
 
