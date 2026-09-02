@@ -1,55 +1,98 @@
-# Retrieval Evaluation Harness
+# REE-Modding-Corpus
 
-A benchmark rig for a hand-authored knowledge base: nine retrieval arms, three metadata
-ablations, a parameter sweep, and a stratified report that separates organic queries from
-synthetic ones.
+An **agent-facing retrieval corpus** for RE Engine / MT Framework character modding —
+plus the harness that measures whether retrieval over it actually works.
 
-It exists because the hard part of building a RAG system is not building it — it is
-knowing whether a change made retrieval better. Most of the conclusions in
-[`FINDINGS.md`](FINDINGS.md) contradicted what I expected before measuring.
-
-Extracted from a larger private project. See [Scope](#scope) for what is and is not here.
+This is not a wiki. Each unit is written to be retrieved and cited by a question-answering
+agent, and every metadata field on it exists to drive a specific downstream behaviour
+rather than to be read by a person.
 
 ---
 
-## What it measures
+## What "agent-facing" changes
 
-**Nine arms.** Five lexical (`bm25`, `bm25-nosplit`, `bm25-ident`, `bm25-uni`, `rrf-lex`),
-two neural (`dense`, `colbert`), one hybrid (`rrf-hybrid`), one cascade (`bm25→colbert`).
+A wiki optimises for a human who is already reading the right page. A retrieval corpus has
+to survive a user who does not know what they are looking for, is following instructions
+from two years ago, and will not notice if the answer is confidently wrong.
 
-BM25 is implemented directly rather than pulled from a library — `k1` and `b` are tuned
-away from the textbook defaults, because with document lengths this uneven (50-character
-reference rows against 2,000-character atoms) `b=0.75` systematically buries the long
-documents where the buried conclusions live.
+That pushes the metadata to carry things a wiki never needs:
 
-**Tokenization** is CJK bigrams plus ASCII identifiers split into subwords, with no
-external segmenter. The corpus is Chinese technical prose interleaved with English
-field names and constants; off-the-shelf tokenizers handle one or the other, not both.
+| Field | Consumed by | So that |
+|---|---|---|
+| `confidence`, `verified_by` | generation layer | the agent hedges in proportion to how well the claim is actually supported |
+| `status` (`current` / `superseded` / `retracted`) | retrieval + generation | **the agent can recognise that a user is following an outdated tutorial** and say so, instead of silently answering from a stale document |
+| `toolchain_era` | staleness reranking | knowledge decays by tool generation, not by how long since it was read |
+| `engine`, `game` | hard filters | an MT Framework answer never surfaces for an RE Engine question |
+| `audience_level` | progressive disclosure | how deep to unfold before the answer stops helping |
+| `necessity` | routing | separates "you must understand this" from "you can skip this" |
+| `severity` | phrasing | how hard to warn — cosmetic issue or the game crashes |
+| `edges` (8 typed relations) | context expansion | one-hop traversal, and clarification questions derived from the disagreement points on the edges |
+| `aliases` | recall | community slang and field names both route to the same unit |
+| `source` | citation | every assertion traces to a locatable sentence |
 
-**Three ablations**, run on the strongest lexical arm: lexicon expansion, engine-dimension
-filtering, and staleness reranking. The ablations turned out to matter more than the
-choice of retriever.
+The one worth singling out is `status`. Ordinary RAG has no notion of a document being
+*obsolete rather than wrong* — it retrieves the old tutorial and answers from it. Here,
+superseded assertions are kept deliberately and marked, because **users arrive holding
+them**, and "what you are reading is the old way" is the answer they need.
 
-**Stratified reporting.** Every headline number is broken down by query origin (organic
-vs synthetic) crossed with annotation completeness (does the query have a `must_hit` set).
-This stratification is the single most important thing in the harness — see below.
+## The unit
 
-## The finding that justifies the whole thing
+One atom = one assertion, a flat Markdown file with YAML front matter. Flat on purpose:
+classification and relations are metadata, not paths, so re-classifying or re-wiring never
+moves the file. Correcting a fact means editing one small file.
 
-An earlier version of this report showed `Recall@10 98.3%`, `nDCG 77.2%` and looked
-healthy. Splitting the same numbers by query origin showed that 86% of the "answerable"
-queries were ones I had written myself, working backwards from the atoms — so they reused
-the atoms' own vocabulary and inflated every lexical arm.
+Two design decisions that are deliberate reversals of the obvious:
 
-On organic queries only, recall was **higher** (100%) and ranking was **substantially
-worse** (nDCG 69.7% against 77.2%). The optimization target I had been about to pick was
-the wrong one.
+**No chunking.** Atoms are hand-written semantic units and go into the index whole.
+Splitting them would cut one complete answer in half.
 
-Synthetic evaluation data does not just add noise. It biases in a specific direction, and
-it looks like a healthy result while doing it.
+**Edges are hand-written.** No LLM triple extraction. The corpus is small and a wrong edge
+is expensive — it routes someone confidently into the wrong procedure, which in this domain
+costs them hours of work and sometimes a broken asset.
 
-Full write-up, including eight other conclusions and three that I got wrong first, is in
-[`FINDINGS.md`](FINDINGS.md).
+## Retrieval evaluation
+
+The harness in `eval/` runs nine arms — five lexical (`bm25`, `bm25-nosplit`, `bm25-ident`,
+`bm25-uni`, `rrf-lex`), two neural (`dense`, `colbert`), one hybrid (`rrf-hybrid`), one
+cascade (`bm25→colbert`) — plus three metadata ablations and a `k1`/`b` sweep.
+
+BM25 is implemented directly rather than pulled from a library, with `k1` and `b` tuned away
+from the textbook defaults: with document lengths this uneven (50-character reference rows
+against 2,000-character atoms) `b=0.75` systematically buries the long documents where the
+buried conclusions live. Tokenization is CJK bigrams plus ASCII identifiers split into
+subwords — the corpus is Chinese technical prose interleaved with English field names, and
+off-the-shelf tokenizers handle one or the other.
+
+**The finding that justifies having a harness at all.** An earlier report showed
+`Recall@10 98.3%`, `nDCG 77.2%`, and looked healthy. Splitting the same numbers by query
+origin showed 86% of the "answerable" queries were ones I had written myself working
+backwards from the atoms — so they reused the atoms' own vocabulary and inflated every
+lexical arm. On organic queries only, recall was *higher* (100%) and ranking *substantially
+worse* (nDCG 69.7%). The optimization target I was about to pick was the wrong one.
+
+Nine more conclusions, including three I got backwards first, are in [`FINDINGS.md`](FINDINGS.md).
+
+## Scope
+
+This repository is the **public slice**. The corpus is larger and grows; what is here has
+passed one rule: every cited source is public documentation or plugin source code.
+
+| Included | |
+|---|---|
+| `knowledge/atoms/` | **48 atoms** — the first published batch |
+| `schema/` | atom specification, taxonomy, lexicon |
+| `pipeline/build_index.py` | index builder with build-time guards |
+| `eval/` | the harness, plus **54 synthetic queries** covering those atoms |
+
+| Withheld | why |
+|---|---|
+| The organic query set | derived from private user conversations |
+| The rest of the corpus | contains unpublished notes and third-party correspondence |
+| Pinned upstream sources | other people's code, several hundred MB |
+
+Because this is a slice, some typed edges point at atoms outside it. The builder reports
+them rather than failing: in the full corpus a dangling edge is a **signal** — the knowledge
+structure pointing at its own gap — not an error.
 
 ## Running it
 
@@ -62,63 +105,25 @@ python eval/run_spike01.py --no-neural
 ```
 
 The report lands in `eval/reports/spike-01.md`. Dropping `--no-neural` adds the dense and
-ColBERT arms, which need `sentence-transformers` and roughly ten minutes on first encode.
+ColBERT arms, which need `sentence-transformers` and about ten minutes on first encode.
 
 ```bash
 python eval/validate.py
 ```
 
-`validate.py` **exits non-zero on this sample, by design.** It reports that the organic
-query set is empty and that some `helpful` targets point outside the 48-atom slice — both
-true, both consequences of shipping a sample rather than the corpus. The validator is not
-patched to stay quiet about it; a checker that passes on knowingly incomplete data is
-worth nothing.
+`validate.py` **exits non-zero on this slice, by design.** It reports that the organic query
+set is empty and that some `helpful` targets fall outside the 48 atoms — both true, both
+consequences of publishing a slice. It is not patched to stay quiet: a checker that passes
+on knowingly incomplete data is worth nothing.
 
-## Scope
-
-This repository ships the **instrument**, not the corpus it was built to measure.
-
-| Included | |
-|---|---|
-| `eval/run_spike01.py` | the harness: arms, ablations, sweep, stratified report |
-| `pipeline/build_index.py` | index builder with build-time consistency guards |
-| `schema/` | atom schema, taxonomy, lexicon |
-| `knowledge/atoms/` | **48 sample atoms** so the harness runs on a clean clone |
-| `eval/queries.jsonl` | **54 synthetic queries** covering those atoms |
-
-| Withheld | why |
-|---|---|
-| The organic query set | derived from private user conversations |
-| The full corpus | contains unpublished personal notes and third-party correspondence |
-| Pinned upstream sources | other people's code, several hundred MB |
-
-The 48 sample atoms were selected on one rule: their cited sources are public
-documentation or plugin source code only. Nothing quoting a private conversation is here.
-
-Because the sample is a slice, some typed edges point at atoms outside it. The index
-builder reports these rather than failing — a dangling edge in the full corpus is a
-signal (the knowledge structure pointing at its own gap), not an error.
-
-## Knowledge model
-
-One atom is one assertion, stored as a flat Markdown file with YAML front matter. Atoms
-carry provenance (`source`, `verified_by`), calibrated confidence, a staleness signal, and
-typed relation edges to other atoms.
-
-Two decisions worth stating, because both are deliberate reversals of the obvious:
-
-**Staleness is not recency.** The reference implementations decay a document's score by
-how long since it was last accessed. Here, knowledge decays by **toolchain generation** —
-a five-year-old fact about a file format is fine, while an eighteen-month-old fact about
-a tool's behaviour may be actively harmful. The slot is the same; the signal is not.
-
-**Edges are hand-written.** No LLM triple extraction. The corpus is small and a wrong
-edge is expensive — it routes someone confidently to the wrong answer, and in this domain
-that costs them hours of work.
+Build-time guards follow the same split. Duplicate uids and undeclared enum values **fail
+the build** — both are mechanical and both are fixable. Dangling edges and missing aliases
+are **reported only**, because blocking on them would push people to delete correct edges to
+satisfy the checker.
 
 ## Notes
 
-Reports and code comments are in Chinese; the corpus is Chinese technical prose. This
-README and `FINDINGS.md` are in English.
+The corpus is Chinese technical prose; reports and code comments are in Chinese. This README
+and `FINDINGS.md` are in English.
 
 No license file yet — I have not decided on one. Ask before reusing.
