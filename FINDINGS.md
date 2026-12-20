@@ -8,6 +8,32 @@ not match what `run_spike01.py` prints on the sample.
 The sample exists so the harness runs end-to-end on a clean clone. The corpus it was
 originally measured on is withheld: it derives from private user conversations.
 
+## At a glance
+
+1. **Recall@10 is saturated, but only for the lexical arms.** The two semantic arms miss
+   questions BM25 finds, so the discriminating metrics are ranking, false positives and
+   stale-answer leakage.
+2. **The two largest gains came from metadata, not algorithms.** Engine filtering cut
+   cross-engine false positives from 47.1% to 11.8%. Staleness reranking cut superseded or
+   retracted answers reaching the top from 41.4% to 5.1%, at no cost to recall or ranking.
+3. **Alias expansion cuts both ways.** It gave the largest single nDCG gain (+5pt), but it
+   also raised the false-positive rate by 11pt. It is only safe paired with the engine filter.
+4. **RRF needs arms of comparable strength.** Fusing weak lexical variants lowered nDCG;
+   fusing BM25 with a dense arm of similar strength raised it and gave the best MRR.
+5. **Semantic arms win on gap questions, lexical arms on answerable ones.** Gap questions
+   want the nearest related material; answerable ones want an exact term match.
+6. **"The answer is buried in a long document" is a granularity problem, not a retriever
+   problem.** A fact inside a large table atom was averaged away by dense pooling and cut
+   off by ColBERT truncation. Splitting the atom fixes it for every arm.
+7. **Synthetic queries flip the ranking of retrievers.** BM25 led ColBERT by 5.8pt on
+   synthetic queries; ColBERT led BM25 by 7.5pt on organic ones.
+8. **A rerank cascade inherits recall at the candidate depth, not at k.** A reranker can
+   push an already-retrieved answer back out of the top 10.
+9. **A label-free router does not work.** BM25's top score cannot tell whether the corpus
+   holds a complete answer: it measures lexical match, not coverage. The recommendation is
+   two lists, answer candidates and related material, and to let the generation layer
+   decide which one it can answer from.
+
 ---
 
 ## 七、结论

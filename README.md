@@ -1,5 +1,11 @@
 # REE-Modding-Corpus
 
+> **Archived (December 2026).** Work on the full corpus stopped in September 2026.
+> Why it stopped, what held up and what was overturned are in
+> **[RETROSPECTIVE.md](RETROSPECTIVE.md)**. In short, the retrieval layer was compensating
+> for model limits that frontier models no longer have, and the successor work moved to an
+> architecture built around agent skills. The harness and findings below are kept as a record.
+
 An **agent-facing retrieval corpus** for RE Engine / MT Framework character modding —
 plus the harness that measures whether retrieval over it actually works.
 
@@ -74,7 +80,7 @@ Nine more conclusions, including three I got backwards first, are in [`FINDINGS.
 
 ## Scope
 
-This repository is the **public slice**. The corpus is larger and grows; what is here has
+This repository is the **public slice**. The full corpus is larger; what is here has
 passed one rule: every cited source is public documentation or plugin source code.
 
 | Included | |
@@ -124,6 +130,7 @@ satisfy the checker.
 ## Notes
 
 The corpus is Chinese technical prose; reports and code comments are in Chinese. This README
-and `FINDINGS.md` are in English.
+and `RETROSPECTIVE.md` are in English. `FINDINGS.md` has an English summary at the top; the
+conclusions themselves are kept verbatim in Chinese.
 
 No license file yet — I have not decided on one. Ask before reusing.
