@@ -45,7 +45,7 @@ mod 装上了，游戏能进，但看起来完全是原版——不是报错，�
 
 | 现象 | 去看 |
 |---|---|
-| 完全无变化，纯原版 | **本原子** |
+| 完全无变化，纯原版 | **本条目** |
 | 橙白棋盘格 | [[s8-checkerboard-material-mismatch]] |
 | 无限加载 | [[s8-infinite-loading-symptom]] |
 

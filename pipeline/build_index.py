@@ -1,19 +1,19 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""从 knowledge/atoms/*.md 构建 index/documents.jsonl。
+"""从 knowledge/entries/*.md 构建 index/documents.jsonl。
 
-一个原子 = 一条断言 = 一个可检索单元。构建器**不做 chunk**：原子本身就是手写的
+一个条目 = 一条断言 = 一个可检索单元。构建器**不做 chunk**：条目本身就是手写的
 语义单位，切开只会把「一个完整回答」拆成两半。
 
-## 构建期守卫
+## 构建期检查
 
-守卫分两档，界线是**有没有判断成分**：
+检查分两档，界线是**有没有判断成分**：
 
 - **硬拦**（写不出索引）：uid 撞车、枚举取值未在 taxonomy 里声明过。
   两者都零判断成分，且都修得掉。uid 撞车尤其危险 —— 重复 uid 写得进 jsonl、
   行数照样对，只有下游按 uid 建字典时才**静默**丢条目。
-- **只报不拦**：悬挂边、缺 aliases。悬挂边在完整语料里是**信号**而不是错误
-  （知识结构自己指出了缺口），拿它拦提交会逼人删掉正确的边去迎合守卫。
+- **只报不拦**：样例外的边、缺 aliases。样例外的边在完整语料里是**信号**而不是错误
+  （知识结构自己指出了缺口），拿它拦提交会逼人删掉正确的边去迎合检查。
 """
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-ATOMS = ROOT / "knowledge" / "atoms"
+ENTRIES = ROOT / "knowledge" / "entries"
 TAXONOMY = ROOT / "schema" / "taxonomy.yaml"
 OUT = ROOT / "index" / "documents.jsonl"
 
@@ -94,10 +94,10 @@ def main() -> int:
     hard: list[str] = []
     soft: list[str] = []
 
-    for path in sorted(ATOMS.glob("*.md")):
+    for path in sorted(ENTRIES.glob("*.md")):
         fm, body = split_front_matter(path.read_text(encoding="utf-8"))
         aid = fm.get("id", path.stem)
-        uid = f"atom:{aid}"
+        uid = f"entry:{aid}"
 
         # ── 硬拦 1：uid 撞车 ──
         if uid in seen:
@@ -121,7 +121,7 @@ def main() -> int:
 
         docs.append({
             "uid": uid,
-            "kind": "atom",
+            "kind": "entry",
             "title": str(fm.get("title", aid)),
             "text": body,
             "meta": fm,
@@ -129,13 +129,13 @@ def main() -> int:
             "source_file": str(path.relative_to(ROOT)).replace("\\", "/"),
         })
 
-    # ── 只报不拦：悬挂边 ──
+    # ── 只报不拦：样例外的边 ──
     known = set(seen)
     dangling = 0
     for d in docs:
         for kind, targets in (d["meta"].get("edges") or {}).items():
             for t in as_list(targets):
-                if isinstance(t, str) and f"atom:{t}" not in known:
+                if isinstance(t, str) and f"entry:{t}" not in known:
                     dangling += 1
 
     if hard:
@@ -155,11 +155,11 @@ def main() -> int:
     print(f"  平均正文长度：{sum(len(d['text']) for d in docs) // max(len(docs), 1)} 字符")
 
     if soft or dangling:
-        print(f"\n报告（不拦）：缺别名 {len(soft)} · 悬挂边 {dangling}")
+        print(f"\n报告（不拦）：缺别名 {len(soft)} · 样例外的边 {dangling}")
         for m in soft[:10]:
             print("  ·", m)
         if dangling:
-            print("  · 悬挂边全部指向样例之外的原子 —— 见 README「Scope」，切片的必然结果")
+            print("  · 样例外的边全部指向样例之外的条目 —— 见 README「Scope」，切片的必然结果")
     return 0
 
 

@@ -96,7 +96,7 @@ wp/ham/ham031/ham031_    →    wp/ham/ZenobiaGreatAxe/ZenobiaGreataxe
 
 ## 一处更正：MT 侧的默认规则同样是「镜像」
 
-本原子早先写过「MT 侧故意不镜像贴图路径」，**把例外说成了通则**。
+本条目早先写过「MT 侧故意不镜像贴图路径」，**把例外说成了通则**。
 
 **MT 侧的基本规则与 RE 侧一样是镜像**：
 `nativePC/` 里的结构 = 解包后 `chunkN/` 里的结构（去掉 chunk 前缀）
@@ -127,7 +127,7 @@ RE 侧是 `natives/<STM|x64>/` 下镜像原始资产结构
 
 > **我猜错了一个**：`swo` **专指太刀**，不是泛指剑
 > （大剑是 `two`、片手剑是 `one`）。`ham` = 大锤猜对了。
-> 只观测到两个就去猜展开 —— 正是纪律 16 说的「候选可能不全」。
+> 只观测到两个就去猜展开 —— 正是「候选可能不全」。
 
 ## 相关
 [[s7-package-natives-mirror-structure]] · [[s2-mhwi-weapon-single-bone-weights]] ·

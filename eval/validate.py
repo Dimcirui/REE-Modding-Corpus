@@ -4,10 +4,10 @@
 
 检查：
   1. JSON 合法、id 唯一且格式为 q###
-  2. must_hit / helpful / must_not_hit 引用的原子 ID 都存在
+  2. must_hit / helpful / must_not_hit 引用的条目 ID 都存在
   3. 字段取值合法（对齐 schema/taxonomy.yaml）
   4. must_hit 与 must_not_hit 无交集（must_hit 可为空的两种情形：gap / 纯澄清型）
-  5. must_hit 里不含 retracted 原子（superseded 允许，但会提示）
+  5. must_hit 里不含 retracted 条目（superseded 允许，但会提示）
   6. 分层是否均衡（origin / alias_covered / level / stage）
 
 用法：python eval/validate.py
@@ -29,8 +29,8 @@ def warn_if_hooks_missing():
 
     `.githooks/` 进版本库，但把它接上去的 `core.hooksPath` 是**本地配置**——
     新克隆下来是没有钩子的，而且不会有任何提示。
-    这个函数就是那个洞的兜底：谁手跑守卫，谁就会被告知。
-    见纪律 30（要构造「修复被回退」的形态）。
+    这个函数就是那个洞的兜底：谁手跑检查，谁就会被告知。
+    反向测试要构造「修复被回退」的形态。
     """
     import subprocess
     if not (ROOT / ".githooks").is_dir():
@@ -41,11 +41,11 @@ def warn_if_hooks_missing():
     except Exception:
         return
     if cur != ".githooks":
-        print("提交钩子未装 —— 提交时不会自动跑守卫，全靠你记得手跑。")
+        print("提交钩子未装 —— 提交时不会自动跑检查，全靠你记得手跑。")
         print("  装：python pipeline/install_hooks.py")
         print()
 
-ATOMS = ROOT / "knowledge" / "atoms"
+ENTRIES = ROOT / "knowledge" / "entries"
 QUERIES = ROOT / "eval" / "queries.jsonl"
 
 STAGES = {
@@ -61,29 +61,29 @@ ORIGINS = {"synthetic", "real"}
 #   这条规则 taxonomy.clarification_rules 里**早就有**（"检索置信度低且提问未含任何
 #   lexicon 术语"），只是从来没有查询用到它，所以一直没获得名字。
 #   不加它的后果是 6 条真实的「信息不足」题全落到 `other` 并各报一条
-#   "待补的 schema 缺口" 提示 —— 那会把提示训练成噪音（纪律 79：不消音，但也别乱报）。
+#   "待补的 schema 缺口" 提示 —— 那会把提示训练成噪音（不消音，但也别乱报）。
 #   而它同时是个真发现：**澄清维度原本是为"消歧元数据"设计的
-#   （哪个游戏/哪个世代/哪个部位），而真实的含糊提问缺的是"到底发生了什么"。**
+#   （哪个游戏/哪个时代/哪个部位），而真实的含糊提问缺的是"到底发生了什么"。**
 DIMENSIONS = {"game", "engine_generation", "asset_type", "engine", "era", "route",
               "symptom", "other"}
 REQUIRED = {"id", "q", "origin", "level", "must_hit", "alias_covered"}
 
 
-def load_atoms():
-    """返回 ({atom_id: (status, confidence, verified_by)}, frontmatter 错误列表)。
+def load_entries():
+    """返回 ({entry_id: (status, confidence, verified_by)}, frontmatter 错误列表)。
 
-    纪律 79 同型：这里原先是 `split("---")[1]` + 正则抠字段，
-    **从不调用 yaml.safe_load**。于是一篇 frontmatter 语法坏掉的原子
+    同一个道理：这里原先是 `split("---")[1]` + 正则抠字段，
+    **从不调用 yaml.safe_load**。于是一篇 frontmatter 语法坏掉的条目
     （典型：双引号标量里又写了裸的 ASCII 双引号）在这里照样能被正则读出
     status/confidence，validate.py 打印「校验全部通过」，
     而 pipeline/build_index.py 在同一篇上直接 ParserError 崩掉。
-    **一个在坏输入上「通过」的守卫，比没有守卫更糟** —— 它把故障消音了。
+    **一个在坏输入上「通过」的检查，比没有检查更糟** —— 它把故障消音了。
 
     现在改成真解析：任何一篇 frontmatter 解析不了，就是一条**硬错误**，
     并带上文件名与解析器原文。
     """
     out, errs = {}, []
-    for p in sorted(ATOMS.glob("*.md")):
+    for p in sorted(ENTRIES.glob("*.md")):
         rel = p.relative_to(ROOT).as_posix()
         raw = p.read_text(encoding="utf-8")
         parts = raw.split("---", 2)
@@ -112,7 +112,7 @@ def load_atoms():
 
 def main():
     warn_if_hooks_missing()
-    atoms, fm_errors = load_atoms()
+    entries, fm_errors = load_entries()
     errors, warnings = list(fm_errors), []
     rows, seen = [], set()
 
@@ -148,16 +148,16 @@ def main():
             errors.append(f"{qid}: alias_covered 必须是布尔值")
 
         # must_hit 允许为空的**两种**正当情形：
-        #   ① 缺口型（gap=true）——库里没有答案，但必须说明缺什么；
+        #   ① 无答案型（gap=true）——库里没有答案，但必须说明缺什么；
         #   ② **纯澄清型**（expect_clarification 且 must_hit 为空）——
-        #      正确输出只有一个反问，没有任何该命中的原子。
+        #      正确输出只有一个反问，没有任何该命中的条目。
         #      F96：此前所有 expect_clarification 的题都同时带 must_hit，
         #      所以「must_hit 必填」这个假设一直没被暴露。q086（裸「棋盘格」）是第一条纯澄清题。
         is_gap = bool(q.get("gap"))
         is_pure_clarify = bool(q.get("expect_clarification")) and not q.get("must_hit")
         # 第三种正当情形：**通识可答**（2026-08-18 落 B 站判定时补）。
         #   作者对 q0071 的批注定了这一档：「通用类知识也是 agent 负责的一部分，
-        #   只不过**不会记录在知识库内作为原子**而已。」
+        #   只不过**不会记录在知识库内作为条目**而已。」
         #   ⇒ **不入库 ≠ 不评测**：agent 会被问到，就该测；但正确行为是
         #     用模型自身的通用知识答对，不是去库里检索。
         #   与 gap 的区别是**方向相反**，别混：
@@ -167,29 +167,29 @@ def main():
         if not q.get("must_hit") and not is_gap and not is_pure_clarify and not is_general:
             errors.append(f"{qid}: must_hit 为空且未标 gap=true / general_knowledge=true，"
                           f"也没有 expect_clarification")
-        # 守卫：这两档在语义上互斥 —— 「不该有原子」和「该命中原子」不能同时成立。
+        # 检查：这两档在语义上互斥 —— 「不该有条目」和「该命中条目」不能同时成立。
         # 这条是**可判定**的，所以做成硬错误而不是提示。
         if is_general and q.get("must_hit"):
             errors.append(f"{qid}: general_knowledge=true 却有 must_hit "
                           f"{q['must_hit']} —— 这两档互斥：通识题的正确行为是模型自己答，"
-                          f"若确实该命中某条原子，那它就不是通识题")
+                          f"若确实该命中某个条目，那它就不是通识题")
         if is_general and is_gap:
             errors.append(f"{qid}: general_knowledge 与 gap 同时为真 —— 前者是"
-                          f"「不该有原子、正常答」，后者是「该有但没有、要承认不知道」，方向相反")
+                          f"「不该有条目、正常答」，后者是「该有但没有、要承认不知道」，方向相反")
         if is_general and not q.get("note"):
             errors.append(f"{qid}: general_knowledge=true 必须在 note 里写明"
-                          f"**为什么这条不该入库**（否则将来会有人把它写成原子）")
+                          f"**为什么这条不该入库**（否则将来会有人把它写成条目）")
         if is_gap and not q.get("gap_note"):
-            errors.append(f"{qid}: gap=true 必须填 gap_note（说明缺哪条原子）")
+            errors.append(f"{qid}: gap=true 必须填 gap_note（说明缺哪一条）")
         if is_pure_clarify and not q.get("helpful"):
             warnings.append(f"{qid}: 纯澄清型查询 —— 建议在 helpful 里列出"
-                         f"「澄清之后可能命中的原子」，否则无法评估澄清是否问对了方向")
+                         f"「澄清之后可能命中的条目」，否则无法评估澄清是否问对了方向")
 
-        # 原子引用存在性
+        # 条目引用存在性
         for field in ("must_hit", "helpful", "must_not_hit"):
             for aid in q.get(field) or []:
-                if aid not in atoms:
-                    errors.append(f"{qid}.{field}: 原子 '{aid}' 不存在")
+                if aid not in entries:
+                    errors.append(f"{qid}.{field}: 条目 '{aid}' 不存在")
 
         # must_hit 与 must_not_hit 不能交叠
         overlap = set(q.get("must_hit") or []) & set(q.get("must_not_hit") or [])
@@ -198,25 +198,25 @@ def main():
 
         # 生命周期状态
         for aid in q.get("must_hit") or []:
-            st, conf, vby = atoms.get(aid, ("?", "?", "?"))
+            st, conf, vby = entries.get(aid, ("?", "?", "?"))
             if st == "retracted":
-                errors.append(f"{qid}: must_hit 含 retracted 原子 '{aid}'（撤回=从未正确，不可作为答案）")
+                errors.append(f"{qid}: must_hit 含 retracted 条目 '{aid}'（撤回=从未正确，不可作为答案）")
             elif st == "superseded":
                 warnings.append(
-                    f"{qid}: must_hit 含 superseded 原子 '{aid}' — "
+                    f"{qid}: must_hit 含 superseded 条目 '{aid}' — "
                     "仅当任务本身是「识别旧做法」时才正当，请确认 note 已说明"
                 )
             # F130：**用未证实的断言当标准答案**，是最贵的一类标注错误。
-            #    错原子可以撤回；错的 must_hit 会**静默污染此后每一次检索测量** ——
+            #    错条目可以撤回；错的 must_hit 会**静默污染此后每一次检索测量** ——
             #    `q038` 就是这样：它的 must_hit 是一条领域作者后来判定为错的断言，
             #    而我拿它的名次提升当成了「迁移有效」的证据。
-            #    有些情形是正当的（症状原子「这是疑难杂症」本身就是正确答案；
+            #    有些情形是正当的（症状条目「这是疑难杂症」本身就是正确答案；
             #    「会不会封号」本来就没有已验证答案），所以这里是**提示 + 要求写明豁免理由**，
             #    不是硬失败。
             elif conf != "已验证" and not q.get("must_hit_unverified_ok"):
                 warnings.append(
                     f"{qid}: must_hit 的 '{aid}' 是 confidence={conf} / verified_by={vby} "
-                    f"—— 拿未证实的断言当标准答案。若正当（如症状原子本身就该答"
+                    f"—— 拿未证实的断言当标准答案。若正当（如症状条目本身就该答"
                     f"「这是疑难杂症」），请加 must_hit_unverified_ok 说明理由"
                 )
 
@@ -233,7 +233,7 @@ def main():
                 )
 
     # ── 报告 ──
-    print(f"原子库: {len(atoms)} 条    评测集: {len(rows)} 条查询\n")
+    print(f"条目库: {len(entries)} 条    评测集: {len(rows)} 条查询\n")
 
     if errors:
         print(f"{len(errors)} 处错误")
@@ -260,7 +260,7 @@ def main():
     print("engine       ", dist("engine"))
     print("需要澄清     ", dist(None, lambda r: bool(r.get("expect_clarification"))))
     print("含 must_not_hit", dist(None, lambda r: bool(r.get("must_not_hit"))))
-    print("缺口型       ", dist(None, lambda r: bool(r.get("gap"))))
+    print("无答案型       ", dist(None, lambda r: bool(r.get("gap"))))
     print("通识可答     ", dist(None, lambda r: bool(r.get("general_knowledge"))))
     # 三档「must_hit 为空」的题必须分开算分（它们的正确行为互不相同，
     #   混在一起算 R@10 会把「该承认不知道」和「该自己答」当成同一种失败）
@@ -271,7 +271,7 @@ def main():
           f"{sum(1 for r in _empty if r.get('expect_clarification') and not r.get('gap') and not r.get('general_knowledge'))}"
           f"  这三档的正确行为不同，别合并算分")
 
-    # ── 缺口分析：真实查询暴露的知识空白，即「待写原子清单」──
+    # ── 缺口分析：真实查询暴露的知识空白，即「待写条目清单」──
     gaps = [r for r in rows if r.get("gap")]
     if gaps:
         real_gaps = [r for r in gaps if r["origin"] == "real"]
@@ -290,11 +290,11 @@ def main():
     print(f"真实查询: {n_real} 条", "" if n_real >= 15 else "← 建议补到 15+，绝对值指标必须以真实查询为准")
     print(f"alias 未覆盖: {n_uncov} 条", "" if n_uncov >= 5 else "← 建议补到 5+，这批才是检索泛化能力的真实读数")
 
-    # 原子覆盖率：多少原子被至少一条查询指向
+    # 条目覆盖率：多少条目被至少一条查询指向
     touched = set()
     for r in rows:
         touched |= set(r.get("must_hit") or []) | set(r.get("helpful") or [])
-    print(f"原子覆盖: {len(touched)}/{len(atoms)} ({len(touched) * 100 // max(len(atoms), 1)}%)")
+    print(f"条目覆盖: {len(touched)}/{len(entries)} ({len(touched) * 100 // max(len(entries), 1)}%)")
 
     return 1 if errors else 0
 

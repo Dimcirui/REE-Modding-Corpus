@@ -34,7 +34,7 @@ aliases: [sampler, cbuffer, Unknowns, 这几个参数是什么, 能不能改, �
 > **往往会导致整个文件损坏，必须从头再做一遍。**
 
 这比「改了没效果」严重得多 —— 它**没有可回退的中间状态**。
-所以本原子 `severity: 崩溃/黑屏`、`necessity: 必须`：
+所以本条目 `severity: 崩溃/黑屏`、`necessity: 必须`：
 你不需要懂 sampler 是什么，但**必须知道别碰**。
 
 ### 顺带：不想用某个 binding 时绑 null 贴图
@@ -54,10 +54,10 @@ aliases: [sampler, cbuffer, Unknowns, 这几个参数是什么, 能不能改, �
 
 （出处：Walkthrough-of-a-Weapon-Import 的 Materials 一节。）
 
-## 本原子的来历：从「完全不知道」到「结构已明」
+## 本条目的来历：从「完全不知道」到「结构已明」
 
 旧材质教程里的原话是「sampler 和 cbuffer 我也不知道是什么，只知道不要碰」。
-这条曾是我们最早的一条 `未知` 护栏原子。**插件源码解答了其中的结构部分。**
+这条曾是我们最早的一条 `未知` 护栏条目。**插件源码解答了其中的结构部分。**
 
 ## cbuffer = Constant Buffer（常量缓冲区）
 

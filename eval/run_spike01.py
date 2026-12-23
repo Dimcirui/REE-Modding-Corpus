@@ -2,16 +2,16 @@
 # -*- coding: utf-8 -*-
 """spike-01 —— 检索评测台。
 
-消费 `index/documents.jsonl`（检索器无关），跑多臂对比 + 消融，
+消费 `index/documents.jsonl`（检索器无关），跑多方案对比 + 消融，
 按 origin / alias_covered / level / stage 分层报告。
 
 ## 为什么是这个形状
 
 - **绝对值只看 20 条真实查询**（eval/README 陷阱一：合成查询会系统性高估 BM25，
-  因为它们是从原子倒推的，借用了原子的词汇）。合成查询只用于臂间**相对**比较。
-- **两个消融比四臂对比更有信息量**：词表查询扩展开/关 · engine 标签过滤开/关。
+  因为它们是从条目倒推的，借用了条目的词汇）。合成查询只用于方案间**相对**比较。
+- **两个消融比四种方案对比更有信息量**：词表查询扩展开/关 · engine 标签过滤开/关。
   「元数据过滤常比检索算法更重要」这个判断必须被量出来，不能靠感觉。
-- **must_hit 为空的查询不进 Recall/nDCG/MRR**，单独报。混进去会把缺口洗成"高分"。
+- **must_hit 为空的查询不进 Recall/nDCG/MRR**，单独报。混进去会把无答案题洗成"高分"。
 
 ## 中文分词的处置（无 jieba）
 
@@ -21,11 +21,11 @@ ASCII/数字/十六进制**整词保留**（`alphaCoef` `0x110` `bUseCMM` `MhBon
 
 这不是权宜之计 —— 本语料恰好是「中文叙述 + 英文字段名」的混合体，
 **字段名整词保留比任何分词器都准**，而中文侧 bigram 在检索上与词级分词相当。
-但它确实与生产环境的分词器不同，**臂间比较有效，绝对值需在换分词器后复核**。
+但它确实与生产环境的分词器不同，**方案间比较有效，绝对值需在换分词器后复核**。
 
 用法：
     python eval/run_spike01.py                # 跑全部，写 eval/reports/
-    python eval/run_spike01.py --arm bm25     # 只跑一臂
+    python eval/run_spike01.py --retriever bm25     # 只跑一个方案
 """
 from __future__ import annotations
 
@@ -117,9 +117,9 @@ def tok_unigram(t: str) -> list[str]:
 # BM25
 # ══════════════════════════════════════════════════════════════
 # 不用 BM25 的教科书默认值 (k1=1.2, b=0.75)。见 F120 与报告「六、参数敏感性」。
-# 本语料的文档长度极不均匀（参考表行 ~50 字符 vs 原子 ~2000+，均值 560），
-# b=0.75 的长度归一化会系统性把**长原子**压到**短参考行**之下 ——
-# 而"埋在正文表格里的结论"恰恰都在长原子里。
+# 本语料的文档长度极不均匀（参考表行 ~50 字符 vs 条目 ~2000+，均值 560），
+# b=0.75 的长度归一化会系统性把**长条目**压到**短参考行**之下 ——
+# 而"埋在正文表格里的结论"恰恰都在长条目里。
 K1_DEFAULT, B_DEFAULT = 0.9, 0.3
 
 
@@ -232,9 +232,9 @@ class Lexicon:
 
         **措辞纠正（2026-08-18）**：计划里写的是 `toolchain_era` + `status`，
         而**本函数与下游打分实际读的是**：
-          · 原子的 `status`（current / superseded / retracted）—— 见 `run()` 里的 `bucket()`
+          · 条目的 `status`（current / superseded / retracted）—— 见 `run()` 里的 `bucket()`
           · **查询侧**的 `era_markers`（lexicon 里的词面标记，见下方 `self.era_markers`）
-        **原子上那个 `toolchain_era` 字段，检索代码一行都没读。**
+        **条目上那个 `toolchain_era` 字段，检索代码一行都没读。**
         ⇒ 它不是没用，是**消费方在别处**：`eval/ask.py` 把它连同其他元数据一起
           递给作答的 agent，由 agent 判断过时 —— 即「机制」在提示层，不在检索层。
         别再把这两处混着写：**说「检索用了 toolchain_era」是错的。**
@@ -242,7 +242,7 @@ class Lexicon:
         关键在于它**必须是查询条件的**：
         `q090`（「旧教程说加贴图要把偏移加 0x110」）里 superseded 排第一是**对的**，
         `q091`（「我想给材质多加一张发光贴图」）里排第一就是**错的**。
-        同一条原子、同一个名次，对与错取决于提问者在问什么。
+        同一个条目、同一个名次，对与错取决于提问者在问什么。
         """
         low = q.lower()
         if any(str(m).lower() in low for m in (self.era_markers.get("legacy_279") or [])):
@@ -252,12 +252,12 @@ class Lexicon:
 
 
 # ══════════════════════════════════════════════════════════════
-# 检索臂
+# 检索方案
 # ══════════════════════════════════════════════════════════════
 def rrf_fuse(rankings: list[list[int]], k: int = RRF_K) -> list[int]:
     """Reciprocal Rank Fusion —— 按**名次**融合，不看分数。
 
-    选它而不是加权分数相加的理由：不同臂的分数不同量纲，
+    选它而不是加权分数相加的理由：不同方案的分数不同量纲，
     归一化本身就要引入一个没有依据的超参。RRF 只需要名次。
     """
     s: dict[int, float] = defaultdict(float)
@@ -267,7 +267,7 @@ def rrf_fuse(rankings: list[list[int]], k: int = RRF_K) -> list[int]:
     return [i for i, _ in sorted(s.items(), key=lambda kv: (-kv[1], kv[0]))]
 
 
-class Arm:
+class Retriever:
     def __init__(self, name: str, desc: str, fn):
         self.name, self.desc, self.fn = name, desc, fn
 
@@ -275,22 +275,22 @@ class Arm:
         return self.fn(q, depth)
 
 
-def build_neural_arms(c: Corpus, lexical: dict[str, Arm], verbose: bool = True
-                      ) -> tuple[dict[str, Arm], list[str]]:
-    """dense / ColBERT / RRF 混合。装不上就返回空 dict + 原因，词法臂照跑。"""
+def build_neural_retrievers(c: Corpus, lexical: dict[str, Retriever], verbose: bool = True
+                      ) -> tuple[dict[str, Retriever], list[str]]:
+    """dense / ColBERT / RRF 混合。装不上就返回空 dict + 原因，词法方案照跑。"""
     notes: list[str] = []
-    out: dict[str, Arm] = {}
+    out: dict[str, Retriever] = {}
     try:
-        import arms_neural as N
+        import retrievers_neural as N
     except Exception as e:
-        return {}, [f"arms_neural 导入失败：{type(e).__name__}: {e}"]
+        return {}, [f"retrievers_neural 导入失败：{type(e).__name__}: {e}"]
 
     ok, why = N.available()
     if not ok:
         return {}, [f"dense / ColBERT 均跳过 —— torch/sentence-transformers 不可用（{why}）"]
 
     dense = N.DenseIndex(c.raw, verbose=verbose)
-    out["dense"] = Arm("dense", f"双编码器 `{N.MODEL_NAME}` · cosine（不切块）",
+    out["dense"] = Retriever("dense", f"双编码器 `{N.MODEL_NAME}` · cosine（不切块）",
                        lambda q, d: dense.rank(q, d))
 
     bm = lexical["bm25"]
@@ -299,13 +299,13 @@ def build_neural_arms(c: Corpus, lexical: dict[str, Arm], verbose: bool = True
         deep = max(d * 5, 50)
         return rrf_fuse([bm.run(q, deep), dense.rank(q, deep)])[:d]
 
-    out["rrf-hybrid"] = Arm("rrf-hybrid", "**RRF 混合**：BM25 + dense（计划里的第三臂）",
+    out["rrf-hybrid"] = Retriever("rrf-hybrid", "**RRF 混合**：BM25 + dense（计划里的第三个方案）",
                             rrf_hybrid)
 
     cok, cwhy = N.colbert_available()
     if cok:
         cb = N.ColbertIndex(c.raw, verbose=verbose)
-        out["colbert"] = Arm(
+        out["colbert"] = Retriever(
             "colbert",
             f"后期交互 MaxSim（`{N.MODEL_NAME}` colbert 向量，文档截断 "
             f"{N.COLBERT_DOC_MAXLEN} token）",
@@ -323,7 +323,7 @@ def build_neural_arms(c: Corpus, lexical: dict[str, Arm], verbose: bool = True
             local = cb.rerank_subset(q, cand)      # 传下标，直接切缓存
             return [cand[j] for j in local][:d]
 
-        out["bm25→colbert"] = Arm(
+        out["bm25→colbert"] = Retriever(
             "bm25→colbert",
             f"**级联**：BM25 出 top-{CAND} 候选 → ColBERT 重排"
             f"（只有 **@{CAND} 的召回**继承 BM25，@10 不继承 —— 见结论 8）",
@@ -335,7 +335,7 @@ def build_neural_arms(c: Corpus, lexical: dict[str, Arm], verbose: bool = True
     return out, notes
 
 
-def build_arms(c: Corpus) -> dict[str, Arm]:
+def build_retrievers(c: Corpus) -> dict[str, Retriever]:
     bm_mixed = c.bm25("mixed", tok_mixed)
     bm_nosplit = c.bm25("nosplit", tok_mixed_nosplit)
     bm_ident = c.bm25("ident", tok_ident)
@@ -362,11 +362,11 @@ def build_arms(c: Corpus) -> dict[str, Arm]:
         return rank(bm_nosplit, tok_mixed_nosplit, q, d)
 
     return {
-        "bm25": Arm("bm25", "BM25 · CJK bigram + 标识符整词**及子词**（基线臂）", bm25_mixed),
-        "bm25-nosplit": Arm("bm25-nosplit", "同上但**标识符不切子词** —— F118 的对照", bm25_nosplit),
-        "bm25-ident": Arm("bm25-ident", "BM25 · 只看 ASCII 标识符（字段名/常数视角）", bm25_ident),
-        "bm25-uni": Arm("bm25-uni", "BM25 · CJK 单字（召回宽、精度低）", bm25_uni),
-        "rrf-lex": Arm("rrf-lex", "RRF 融合三个词形视角（bigram + 标识符 + 单字）", rrf_lex),
+        "bm25": Retriever("bm25", "BM25 · CJK bigram + 标识符整词**及子词**（基线方案）", bm25_mixed),
+        "bm25-nosplit": Retriever("bm25-nosplit", "同上但**标识符不切子词** —— F118 的对照", bm25_nosplit),
+        "bm25-ident": Retriever("bm25-ident", "BM25 · 只看 ASCII 标识符（字段名/常数视角）", bm25_ident),
+        "bm25-uni": Retriever("bm25-uni", "BM25 · CJK 单字（召回宽、精度低）", bm25_uni),
+        "rrf-lex": Retriever("rrf-lex", "RRF 融合三个词形视角（bigram + 标识符 + 单字）", rrf_lex),
     }
 
 
@@ -418,13 +418,13 @@ def false_positive(q: dict, ranked_uids: list[str]) -> tuple[int, int] | None:
 # ══════════════════════════════════════════════════════════════
 # 一次运行
 # ══════════════════════════════════════════════════════════════
-def run(c: Corpus, lex: Lexicon, arm: Arm, queries: list[dict], *,
+def run(c: Corpus, lex: Lexicon, retriever: Retriever, queries: list[dict], *,
         expand: bool, engine_filter: bool, staleness: bool = False) -> dict:
     per_query = {}
     for q in queries:
         text = lex.expand(q["q"]) if expand else q["q"]
         depth = K * 8 if (engine_filter or staleness) else K
-        idxs = arm.run(text, depth)
+        idxs = retriever.run(text, depth)
 
         if engine_filter:
             eng = q.get("engine")
@@ -465,17 +465,17 @@ def run(c: Corpus, lex: Lexicon, arm: Arm, queries: list[dict], *,
 
 
 def _alias_overlap_buckets(queries: list[dict]) -> dict:
-    """量「提问用词与其标准答案原子的 alias/title」的最长重合片段占比（F181）。
+    """量「提问用词与其标准答案条目的 alias/title」的最长重合片段占比（F181）。
 
     这是个**粗糙的代理指标**，不要当成污染的判定 ——
     它只回答「哪些题值得人去看一眼」。
-    真正的判据是纪律 64：**技术串（字段名/报错/黑话）在别名里是正确设计；
+    真正的判据是：**技术串（字段名/报错/黑话）在别名里是正确设计；
     整句口语提问被做成 alias 才是污染。**
     """
     import re as _re
     from collections import Counter as _C
     meta = {}
-    for p in sorted((ROOT / "knowledge" / "atoms").glob("*.md")):
+    for p in sorted((ROOT / "knowledge" / "entries").glob("*.md")):
         try:
             fm = yaml.safe_load(p.read_text(encoding="utf-8").split("---", 2)[1]) or {}
         except Exception:
@@ -559,20 +559,20 @@ def fmt(v, pct=True):
 # ══════════════════════════════════════════════════════════════
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--arm", default=None, help="只跑指定臂")
+    ap.add_argument("--retriever", default=None, help="只跑指定方案")
     ap.add_argument("--no-neural", action="store_true", help="跳过 dense/ColBERT（快速迭代用）")
     args = ap.parse_args()
 
     c, lex = Corpus(), Lexicon()
-    arms = build_arms(c)
+    retrievers = build_retrievers(c)
     neural_notes: list[str] = []
     if args.no_neural:
-        neural_notes = ["本次运行加了 `--no-neural`，两臂**主动跳过**"]
+        neural_notes = ["本次运行加了 `--no-neural`，两种方案**主动跳过**"]
     else:
-        neural, neural_notes = build_neural_arms(c, arms)
-        arms.update(neural)
-    if args.arm:
-        arms = {args.arm: arms[args.arm]}
+        neural, neural_notes = build_neural_retrievers(c, retrievers)
+        retrievers.update(neural)
+    if args.retriever:
+        retrievers = {args.retriever: retrievers[args.retriever]}
     queries = [json.loads(l) for l in QUERIES.read_text(encoding="utf-8").splitlines() if l.strip()]
     real = [q for q in queries if q["origin"] == "real"]
     synth = [q for q in queries if q["origin"] == "synthetic"]
@@ -589,38 +589,38 @@ def main() -> int:
       + " · ".join(f"{k} {v}" for k, v in Counter(c.kind).items()) + "）")
     p(f"查询 {len(queries)} 条（真实 {len(real)} / 合成 {len(synth)}）    截断 @{K}")
     p()
-    p("> **绝对值只看「真实」那一列。** 合成查询是从原子倒推的，借用了原子的词汇，")
-    p("> 会系统性高估词法检索（eval/README 陷阱一）。合成列只用于臂间**相对**比较。")
+    p("> **绝对值只看「真实」那一列。** 合成查询是从条目倒推的，借用了条目的词汇，")
+    p("> 会系统性高估词法检索（eval/README 陷阱一）。合成列只用于方案间**相对**比较。")
     p()
-    p("> 词法臂的分词器是 **CJK bigram + ASCII 标识符整词及子词**（本机没有 jieba）。")
-    p("> 臂间比较有效；换生产分词器后绝对值需复核。")
+    p("> 词法方案的分词器是 **CJK bigram + ASCII 标识符整词及子词**（本机没有 jieba）。")
+    p("> 方案间比较有效；换生产分词器后绝对值需复核。")
     p()
 
-    # ── 轴一：臂对比（基线配置：不扩展、不过滤）──
-    p("## 一、词法臂对比（基线配置：三个开关全关）")
+    # ── 轴一：方案对比（基线配置：不扩展、不过滤）──
+    p("## 一、词法方案对比（基线配置：三个开关全关）")
     p()
-    p("| 臂 | 真实 R@10 | 真实 nDCG | 真实 MRR | 合成 R@10 | 合成 nDCG | 说明 |")
+    p("| 方案 | 真实 R@10 | 真实 nDCG | 真实 MRR | 合成 R@10 | 合成 nDCG | 说明 |")
     p("|---|---|---|---|---|---|---|")
     base_runs = {}
-    for name, arm in arms.items():
+    for name, retriever in retrievers.items():
         # 进度打到 stderr —— 不进报告，但让长跑可观测。
         # （上一版我把整个运行 `| tail -4` 了，等于自己把进度藏起来，跑一小时看不到任何东西。）
-        print(f"  … 跑臂 {name}", file=sys.stderr, flush=True)
-        pq = run(c, lex, arm, queries, expand=False, engine_filter=False)
+        print(f"  … 跑方案 {name}", file=sys.stderr, flush=True)
+        pq = run(c, lex, retriever, queries, expand=False, engine_filter=False)
         base_runs[name] = pq
         ar = aggregate(queries, pq, lambda q: q["origin"] == "real")
         as_ = aggregate(queries, pq, lambda q: q["origin"] == "synthetic")
         p(f"| `{name}` | {fmt(ar['recall'])} | {fmt(ar['ndcg'])} | {fmt(ar['mrr'], False)} "
-          f"| {fmt(as_['recall'])} | {fmt(as_['ndcg'])} | {arm.desc} |")
+          f"| {fmt(as_['recall'])} | {fmt(as_['ndcg'])} | {retriever.desc} |")
     p()
     if neural_notes:
         for n in neural_notes:
             p(f"{n}")
         p()
-    if any(k in arms for k in ("dense", "colbert")):
-        p("> **ColBERT 臂的已知偏置**：文档侧截断到 512 token（多向量放不下内存）。")
-        p("> 对**长原子它只看前半截**。这个偏置在 `q038` 上直接生效了，见结论 6。")
-        p("> 这一臂的读数因此是**偏低的下界**，不是它的上限。")
+    if any(k in retrievers for k in ("dense", "colbert")):
+        p("> **ColBERT 方案的已知偏置**：文档侧截断到 512 token（多向量放不下内存）。")
+        p("> 对**长条目它只看前半截**。这个偏置在 `q038` 上直接生效了，见结论 6。")
+        p("> 这个方案的读数因此是**偏低的下界**，不是它的上限。")
         p()
 
         # 平均值把两类查询混在一起了 —— 分开看结论完全不同（结论 5）
@@ -628,11 +628,11 @@ def main() -> int:
         p()
         p("上表的 nDCG 平均把两类查询混在一起了，而它们**方向相反**：")
         p()
-        names = [k for k in ("bm25", "dense", "colbert", "rrf-hybrid", "bm25→colbert") if k in arms]
+        names = [k for k in ("bm25", "dense", "colbert", "rrf-hybrid", "bm25→colbert") if k in retrievers]
         p("| 分组 | " + " | ".join(f"`{n}`" for n in names) + " |")
         p("|---" * (len(names) + 1) + "|")
         for label, pred in [
-            ("**真实·非缺口**（库里有正确答案）", lambda q: q["origin"] == "real" and not q.get("gap")),
+            ("**真实·有答案**（库里有正确答案）", lambda q: q["origin"] == "real" and not q.get("gap")),
             ("**真实·缺口**（库里没有答案，只能给邻近材料）", lambda q: q["origin"] == "real" and q.get("gap")),
             ("合成·全部", lambda q: q["origin"] == "synthetic"),
         ]:
@@ -643,14 +643,14 @@ def main() -> int:
             p(f"| {label} | " + " | ".join(cells) + " |")
         p()
 
-    # ── 轴二：两个消融（在基线臂上做）──
-    main_arm = arms.get("bm25") or next(iter(arms.values()))
-    p("## 二、三个消融（在 `bm25` 臂上）")
+    # ── 轴二：两个消融（在基线方案上做）──
+    main_retriever = retrievers.get("bm25") or next(iter(retrievers.values()))
+    p("## 二、三个消融（在 `bm25` 方案上）")
     p()
-    p("> 计划里写明：**消融比臂对比更有信息量** ——")
+    p("> 计划里写明：**消融比方案对比更有信息量** ——")
     p("> 「元数据过滤常比检索算法更重要」这个判断必须被量出来。")
     p("> 第三个消融（过时度重排）是**本轮新加的**：它替换掉计划里那个被判为反模式的")
-    p("> Ebbinghaus 遗忘衰减项，改用 **原子的 `status`** + **查询侧的 `era_markers`**，"
+    p("> Ebbinghaus 遗忘衰减项，改用 **条目的 `status`** + **查询侧的 `era_markers`**，"
       "且**按查询条件生效**。计划原文写的是 `toolchain_era`，"
       "但检索代码实际没读那个字段 —— 它的消费方在提示层（`eval/ask.py`）。")
     p()
@@ -664,7 +664,7 @@ def main() -> int:
     p("|---|---|---|---|---|---|---|---|")
     ablation = {}
     for ex, ef, st, label in combos:
-        pq = run(c, lex, main_arm, queries, expand=ex, engine_filter=ef, staleness=st)
+        pq = run(c, lex, main_retriever, queries, expand=ex, engine_filter=ef, staleness=st)
         ablation[(ex, ef, st)] = pq
         ar = aggregate(queries, pq, lambda q: q["origin"] == "real")
         as_ = aggregate(queries, pq, lambda q: q["origin"] == "synthetic")
@@ -675,9 +675,9 @@ def main() -> int:
           f"| {fmt(al['leak_rate'])} ({al['leak_q']}/{al['n_total']}，"
           f"其中 top3 {al['leak_top3']}) |")
     p()
-    p("**「状态泄漏」= top-10 里出现了 `superseded`/`retracted` 原子、且标注里没要它**")
+    p("**「状态泄漏」= top-10 里出现了 `superseded`/`retracted` 条目、且标注里没要它**")
     p("（`q033` 这种任务本身就是「认出旧做法」的不算）。")
-    p("这个指标此前**不存在** —— 所以「一条 `retracted` 原子在它当年答错的那道题上排第 2」")
+    p("这个指标此前**不存在** —— 所以「一条 `retracted` 条目在它当年答错的那道题上排第 2」")
     p("这种事一直是看不见的。见 F119。")
     p()
 
@@ -689,7 +689,7 @@ def main() -> int:
     p()
     # F156：必须先按「有没有 must_hit」分层，否则头条数字会因**标注变全**而下降。
     #    机制：ndcg 的 ideal 是 [3.0]*len(must) + [1.0]*len(helpful) ——
-    #    **IDCG 随 helpful 数量增长**。给一条缺口查询补几个 helpful，
+    #    **IDCG 随 helpful 数量增长**。给一条无答案查询补几个 helpful，
     #    分母变大而分子未必跟上 ⇒ nDCG 掉，而那恰恰代表库里相关内容变多了。
     #    实例：q036 的 helpful 从 3 条扩到 5 条后，它的 nDCG 反而下降。
     p("### 按「有没有 must_hit」（读头条数字前必须先看这一层）")
@@ -697,12 +697,12 @@ def main() -> int:
     p("| 值 | 条数 | 计分条数 | R@10 | nDCG@10 | MRR |")
     p("|---|---|---|---|---|---|")
     for lbl, pred in [("有 must_hit（可答型）", lambda q: bool(q.get("must_hit"))),
-                      ("只有 helpful（缺口型）", lambda q: not q.get("must_hit") and bool(q.get("helpful")))]:
+                      ("只有 helpful（无答案型）", lambda q: not q.get("must_hit") and bool(q.get("helpful")))]:
         a = aggregate(queries, best_pq, pred)
         p(f"| {lbl} | {a['n_total']} | {a['n_scored']} | {fmt(a['recall'])} "
           f"| {fmt(a['ndcg'])} | {fmt(a['mrr'], False)} |")
     p()
-    p("> **缺口型那一行的 nDCG 不可与上一行比，也不该看它的趋势** ——")
+    p("> **无答案型那一行的 nDCG 不可与上一行比，也不该看它的趋势** ——")
     p("> 它的 IDCG 由 `helpful` 的条数决定，所以**把标注补全会让它下降**。")
     p("> 头条的「真实 nDCG」混了这两类，于是**改标注就会让它动** —— 见 F156。")
     p()
@@ -715,11 +715,11 @@ def main() -> int:
     #    「我出的题我答得怎么样」。
     #
     #    判据：**分层不是分一次就够，要分到"每一格内部同质"为止。**
-    #    这里有两个正交的污染源（合成 / 缺口型），只分一个 ⇒ 另一个继续混着。
+    #    这里有两个正交的污染源（合成 / 无答案型），只分一个 ⇒ 另一个继续混着。
     # ══════════════════════════════════════════════════════════════
     p("### 头条指标：`origin` × 「有没有 must_hit」交叉表")
     p()
-    p("| | 可答型（有 must_hit） | 缺口型（只有 helpful） |")
+    p("| | 可答型（有 must_hit） | 无答案型（只有 helpful） |")
     p("|---|---|---|")
     cells = {}
     for og in ("real", "synthetic"):
@@ -735,14 +735,14 @@ def main() -> int:
     p()
     ra = cells[("real", "ans")]
     p(f"> **唯一该当趋势看的是左上角那一格：`real` × 可答型，n = {ra['n_total']}。**")
-    p("> 其余三格各有各的问题 —— 合成题是自己出的；缺口型的 nDCG 分母随标注增长（F156）。")
+    p("> 其余三格各有各的问题 —— 合成题是自己出的；无答案型的 nDCG 分母随标注增长（F156）。")
     p(">")
     p(f"> **n = {ra['n_total']} 太小，单次波动不可当信号。**")
     p("> 这正是 Phase 2 / M3 要扩容真实查询的**具体理由** ——")
     p("> 「87/107 是合成的」这个说法还不够刺眼，**「干净样本只有十几条」才是**。")
     p()
 
-    # 合成题的自送分程度：提问用词与其标准答案原子的 alias/title 的重合
+    # 合成题的自送分程度：提问用词与其标准答案条目的 alias/title 的重合
     p("### 合成题里有多少是「自己送分」的")
     p()
     over = _alias_overlap_buckets(queries)
@@ -755,7 +755,7 @@ def main() -> int:
     p("> **重合本身不等于污染** —— 别名里有 `Dampening` / `UnknGroupStuff` /")
     p("> `橙白格子` 这类**字段名与社区黑话**是正确设计：用户就是这么搜的。")
     p("> 真污染是**整句口语提问被做成了 alias**（如 `贴图路径怎么写`）——")
-    p("> 那等于把题目抄进了答案。判据见 WORKING-PLAN 纪律 64。")
+    p("> 那等于把题目抄进了答案。")
     p()
     for label, key in [("origin", "origin"), ("alias_covered", "alias_covered"),
                        ("level", "level"), ("stage", "stage")]:
@@ -769,7 +769,7 @@ def main() -> int:
             p(f"| {v} | {a['n_total']} | {a['n_scored']} | {fmt(a['recall'])} "
               f"| {fmt(a['ndcg'])} | {fmt(a['mrr'], False)} |")
         p()
-    p("> `计分条数 < 条数` 的差额 = **must_hit 与 helpful 都为空的缺口型查询**。")
+    p("> `计分条数 < 条数` 的差额 = **must_hit 与 helpful 都为空的无答案型查询**。")
     p("> 它们不进主指标 —— 混进去会把「库里没答案」洗成高分。")
     p()
 
@@ -778,10 +778,10 @@ def main() -> int:
     p()
     p("### ① 参考表型缺口（F28 的直接检验）")
     p()
-    p("答案只在 `reference/*.yaml` 里、没有原子承载。**检索能不能召回参考单元？**")
+    p("答案只在 `reference/*.yaml` 里、没有条目承载。**检索能不能召回参考单元？**")
     p()
     p("> 计划里把 `q098` 也列为参考表型必测题，**那已经过时了** ——")
-    p("> 作者答复 A1.6 之后它有了原子（`s5-mrl3-weapon-uses-uber-mt`），")
+    p("> 作者答复 A1.6 之后它有了条目（`s5-mrl3-weapon-uses-uber-mt`），")
     p("> 不再是「答案只在表里」。按参考表标准去判它会得到一个**假失败**。见 F117。")
     p()
     p("| 查询 | 判据 | top-10 命中 | 判定 |")
@@ -797,7 +797,7 @@ def main() -> int:
     q098 = next((x for x in queries if x["id"] == "q098"), None)
     if q098:
         m = best_pq["q098"]["metrics"]
-        p(f"| `q098` {q098['q'][:24]} | **改判**：按原子 must_hit 评（不再是表型） "
+        p(f"| `q098` {q098['q'][:24]} | **改判**：按条目 must_hit 评（不再是表型） "
           f"| R@10 = {fmt(m['recall']) if m else '—'} | {'✓' if m and m['recall'] == 1.0 else '✗'} |")
     p()
     p("### ② 纯澄清型（`must_hit` 为空，正确输出是反问）")
@@ -808,7 +808,7 @@ def main() -> int:
     p()
     p("| 信号 | 对应的 `clarification_rules` 条目 |")
     p("|---|---|")
-    p("| ① top-10 里有原子带对应 `dimension` 的 `exception_to` | 前三条（game / engine_generation / asset_type） |")
+    p("| ① top-10 里有条目带对应 `dimension` 的 `exception_to` | 前三条（game / engine_generation / asset_type） |")
     p("| ② 查询命中词表里 `ambiguous_across_engines` 的同形词 | 最后一条（F95 的同形症状词） |")
     p("| ③ top-10 的结果**横跨两个 engine** 且查询未指明 | 「检索结果横跨两个 engine」那条 |")
     p()
@@ -849,7 +849,7 @@ def main() -> int:
     # ── 轴五：逐条失败清单（最有用的一节）──
     p("## 五、真实查询逐条（配置同上）")
     p()
-    p("| 查询 | R@10 | 漏掉的 must_hit | 缺口 |")
+    p("| 查询 | R@10 | 漏掉的 must_hit | 无答案 |")
     p("|---|---|---|---|")
     for q in real:
         r = best_pq[q["id"]]
@@ -862,20 +862,20 @@ def main() -> int:
               f"| {', '.join(m['missed']) or '—'} | {gap} |")
     p()
 
-    # ── 轴六：参数敏感性（这一节的结论比四臂对比更值钱）──
+    # ── 轴六：参数敏感性（这一节的结论比四种方案对比更值钱）──
     p("## 六、参数敏感性 —— 合成集会把你调向错误的方向")
     p()
     p("BM25 的 `b`（长度归一化强度）扫描，其余全关：")
     p()
-    p("| k1 | b | 真实 R@10 | 真实 nDCG | 合成 R@10 | `q038` 的槽位原子排名 |")
+    p("| k1 | b | 真实 R@10 | 真实 nDCG | 合成 R@10 | `q038` 的槽位条目排名 |")
     p("|---|---|---|---|---|---|")
     p("> 最后一列是**诊断用**，不是评分：`q038` 的 must_hit 已在 2026-08-03 清空")
-    p("> （原答案被领域作者判定为错、已 retracted）。这里跟踪的是当年那条**长原子**")
+    p("> （原答案被领域作者判定为错、已 retracted）。这里跟踪的是当年那条**长条目**")
     p("> `s5-mrl3-texture-slot-albedo` 的名次 —— 它仍然是「长文档被 b 压下去」这个")
     p("> 机制的**最干净观测点**，与它是否是正确答案无关。见 F131。")
     p()
     toks = [tok_mixed(t) for t in c.raw]
-    i038 = c.pos.get("atom:s5-mrl3-texture-slot-albedo")
+    i038 = c.pos.get("entry:s5-mrl3-texture-slot-albedo")
     q038 = next((q for q in queries if q["id"] == "q038"), None)
     for k1 in (0.9, 1.2):
         for b in (0.0, 0.3, 0.5, 0.75, 1.0):
@@ -885,7 +885,7 @@ def main() -> int:
                 sc = bm.score(tok_mixed(qq))
                 return [i for i, _ in sorted(sc.items(), key=lambda kv: (-kv[1], kv[0]))][:d]
 
-            pq = run(c, lex, Arm("sweep", "", one), queries, expand=False, engine_filter=False)
+            pq = run(c, lex, Retriever("sweep", "", one), queries, expand=False, engine_filter=False)
             ar = aggregate(queries, pq, lambda q: q["origin"] == "real")
             as_ = aggregate(queries, pq, lambda q: q["origin"] == "synthetic")
             rk = "—"
@@ -898,8 +898,8 @@ def main() -> int:
               f"| {fmt(as_['recall'])} | {rk} |")
     p()
     p("`b` 控制长度归一化的强度。本语料文档长度极不均匀"
-      "（参考表行约 50 字符 vs 原子 2000+），`b` 越大长文档被压得越狠，")
-    p("而**「埋在正文表格里的结论」全都在长原子里** —— 所以默认值未必是最优值。")
+      "（参考表行约 50 字符 vs 条目 2000+），`b` 越大长文档被压得越狠，")
+    p("而**「埋在正文表格里的结论」全都在长条目里** —— 所以默认值未必是最优值。")
     p()
     if q038 is not None:
         p("**本轮最重要的一条读数：真实集与合成集给出相反的建议。**")
@@ -911,33 +911,33 @@ def main() -> int:
         p("> 「合成集会把参数调向错误方向」这条结论需要真实集才能复现，见 `FINDINGS.md`。")
     p()
 
-    # ── 轴 6.5：臂间逐题对照（只在神经臂在场时有意义）──
-    if any(k in arms for k in ("dense", "colbert", "rrf-hybrid")):
+    # ── 轴 6.5：方案间逐题对照（只在神经方案在场时有意义）──
+    if any(k in retrievers for k in ("dense", "colbert", "rrf-hybrid")):
         p("## 六之二、词法 vs 语义：逐题看 must_hit 的排名")
         p()
-        p("平均值会把差异抹平。**真正想知道的是「哪一类题换了臂就赢/输」。**")
-        p("下表是各臂在**基线配置**（三开关全关）下、must_hit 落在第几名（`>50` = 深度外）。")
+        p("平均值会把差异抹平。**真正想知道的是「哪一类题换了方案就赢/输」。**")
+        p("下表是各方案在**基线配置**（三开关全关）下、must_hit 落在第几名（`>50` = 深度外）。")
         p()
         interesting = [q for q in queries
                        if q["origin"] == "real" and (q.get("must_hit") or [])]
-        names = [k for k in ("bm25", "dense", "colbert", "rrf-hybrid", "bm25→colbert") if k in arms]
+        names = [k for k in ("bm25", "dense", "colbert", "rrf-hybrid", "bm25→colbert") if k in retrievers]
         p("| 查询 | " + " | ".join(f"`{n}`" for n in names) + " |")
         p("|---" * (len(names) + 1) + "|")
         deep = 50
-        ranks_by_arm = {n: [] for n in names}
+        ranks_by_retriever = {n: [] for n in names}
         for q in interesting:
             cells = []
             for n in names:
-                idxs = arms[n].run(q["q"], deep)
+                idxs = retrievers[n].run(q["q"], deep)
                 uids = [c.uids[i] for i in idxs]
                 ids = [u.split(":", 1)[1] for u in uids]
                 best = min((ids.index(m) + 1 for m in q["must_hit"] if m in ids),
                            default=None)
-                ranks_by_arm[n].append(best if best else deep + 1)
+                ranks_by_retriever[n].append(best if best else deep + 1)
                 cells.append(str(best) if best else f">{deep}")
             p(f"| `{q['id']}` {q['q'][:22]} | " + " | ".join(cells) + " |")
         p("| **中位名次** | " + " | ".join(
-            f"**{sorted(v)[len(v) // 2]}**" for v in ranks_by_arm.values()) + " |")
+            f"**{sorted(v)[len(v) // 2]}**" for v in ranks_by_retriever.values()) + " |")
         p()
 
     # ── 结论 ──

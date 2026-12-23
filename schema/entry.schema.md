@@ -1,10 +1,10 @@
-# 知识原子规范 —— L1 原子层
+# 知识条目规范 —— L1 条目层
 
 ## 三条铁律
 
-1. **一条原子 = 一个断言。** 修正知识 = 改一个小文件，而不是在长文档里找位置。
-2. **ID 稳定，路径无意义。** 所有原子平铺在 `knowledge/atoms/`。分类靠 frontmatter 标签，不靠目录。
-3. **只叠加，不覆盖。** 发现旧断言错了 → 新建原子 + 旧原子标 `superseded`/`retracted`，绝不删除。
+1. **一条知识条目 = 一个断言。** 修正知识 = 改一个小文件，而不是在长文档里找位置。
+2. **ID 稳定，路径无意义。** 所有条目平铺在 `knowledge/entries/`。分类靠 frontmatter 标签，不靠目录。
+3. **只叠加，不覆盖。** 发现旧断言错了 → 新建条目 + 旧条目标 `superseded`/`retracted`，绝不删除。
    保留错误断言是刚需：用户会拿着旧教程来提问，Agent 必须能认出"你说的是旧做法"。
 
 ---
@@ -63,17 +63,17 @@ Agent 面对一个问题时不该先自问「要不要查库」（那要求它�
 
 ## 三类并列存储
 
-不是所有知识都该做成原子。见 `taxonomy.yaml` 的 `stores`：
+不是所有知识都该做成条目。见 `taxonomy.yaml` 的 `stores`：
 
 | 存储 | 装什么 | 判据 |
 |---|---|---|
-| `knowledge/atoms/*.md` | 叙述性断言 | 有症状/原因/解决，或需要解释的概念 |
+| `knowledge/entries/*.md` | 叙述性断言 | 有症状/原因/解决，或需要解释的概念 |
 | `reference/*.yaml` | 查表型事实 | 纯结构化、同构条目多（贴图类型×通道、装备 ID 表） |
 | `reference/tools.yaml` | 工具实体 | 有版本/来源/依赖、独立演化 |
 
 **摄取时的关键判断**：同一份素材经常需要**拆分到多种目标形态**。
 例：wiki 的 Textures 页 = 16 类型×4 通道的表（→ reference）+ DirectX 法线/编码方式/
-格式取舍等真知识（→ 原子）。
+格式取舍等真知识（→ 条目）。
 
 ---
 
@@ -81,7 +81,7 @@ Agent 面对一个问题时不该先自问「要不要查库」（那要求它�
 
 | 字段 | 必填 | 取值 | 说明 |
 |---|---|---|---|
-| `id` | ✓ | kebab-case，建议 `{stage}-{主题}-{细分}` | 永久不变。改名等于新原子。 |
+| `id` | ✓ | kebab-case，建议 `{stage}-{主题}-{细分}` | 永久不变。改名等于新条目。 |
 | `title` | ✓ | 一句话 | 尽量用**提问者会说的话**，不是术语正名（利于 BM25 召回） |
 | `stage` | ✓ | taxonomy.stages.key | 主轴 |
 | `problem_type` | ✓ | taxonomy.problem_types | 含 `无需操作` |
@@ -100,9 +100,9 @@ Agent 面对一个问题时不该先自问「要不要查库」（那要求它�
 | `source` | ✓ | 列表 `{type, ref}` | 出处与断言分离 |
 | `verification_status` | — | `只能实测` / `源码已定案` / `不可验证` / `待查证` | **仅用于待查证队列的落点记录**，见下 |
 | `edges` | — | 见 taxonomy.edge_types | 惰性补充，见下 |
-| `aliases` | — | 列表 | 该原子相关的黑话，喂给 lexicon |
+| `aliases` | — | 列表 | 该条目相关的黑话，喂给 lexicon |
 
-### `verified_by` 的权威阶梯
+### `verified_by` 的来源等级
 
 ```
 工具作者 > 插件源码 > 游戏内实测 > 插件行为 > 道听途说 > 无
@@ -115,9 +115,9 @@ Agent 面对一个问题时不该先自问「要不要查库」（那要求它�
 | 这个档位对…… | 权威度 |
 |---|---|
 | **「原厂的文件里写着什么」** | **最高档** —— 比工具作者的话更硬，因为它就是原始数据 |
-| **「引擎怎么读这个字段」** | **零** —— 静态解析对机制一无所知（纪律 4） |
+| **「引擎怎么读这个字段」** | **零** —— 静态解析对机制一无所知 |
 
-⇒ 用这个档位的原子，**必须在正文里把这条边界写出来**，
+⇒ 用这个档位的条目，**必须在正文里把这条边界写出来**，
 并且断言的措辞只能说到「Capcom 这么填」，不能说到「引擎这么用」。
 配套要求：语料清单与逐行原值要落盘可复核（`reference/` 的表 + `sources/experiments/` 的 CSV）。
 
@@ -139,11 +139,11 @@ Agent 面对一个问题时不该先自问「要不要查库」（那要求它�
 | **覆盖面更广** | chain / clsp / rcol / mcol / sfur / efx / mesh / mdf2 / rsz 各有专用编辑器 |
 | **且仍在跟进游戏更新** | 2026-08-15 仍有提交；而 NSACloud 的两个插件已 EOS（2026-04-01） |
 
-但**同一条纪律照样适用**：他谈 **RE 侧格式**才是 `工具作者`；
+但**同一条规则照样适用**：他谈 **RE 侧格式**才是 `工具作者`；
 他谈**游戏运行时行为**（例如「chain 骨骼进了 fbxskel 就不生效」）仍然只算他的判断 ——
 那类断言**源码里没有实现，只能实测**
-（见 `knowledge/atoms/s4-chain-bone-naming-and-fbxskel-exclusion.md` 的证据强度表）。
-⇒ **阶梯是按「断言对象」分的，不是按人分的** —— 这一条不因为新增了一个人而放松。
+（见 `knowledge/entries/s4-chain-bone-naming-and-fbxskel-exclusion.md` 的证据强度表）。
+⇒ **等级是按「断言对象」分的，不是按人分的** —— 这一条不因为新增了一个人而放松。
 
 **MT Framework 侧没有任何人拥有「设计意图」级权威** ——
 mod3 / mrl3 / ctc / ccl 的格式是社区逆向出来的
@@ -172,8 +172,8 @@ mod3 / mrl3 / ctc / ccl 的格式是社区逆向出来的
 
 ### 聊天记录当来源：`聊天记录（Discord 频道）`（2026-08-10 新增）
 
-`source.type` 是**自由文本**，但 `build_index.py` 里有一张
-`_TYPE_TO_RUNG` 表决定哪些 type 能**蕴含**一个 `verified_by` 档位。
+`source.type` 是**自由文本**，但完整库的构建器里有一张「来源类型 → 来源等级」映射表
+（本仓库附带的精简版 `build_index.py` 没有它），决定哪些 type 能**蕴含**一个 `verified_by` 档位。
 
 ⇒ `聊天记录（Discord 频道）` **刻意不在那张表里** —— 它推不出任何档位。
 
@@ -183,7 +183,7 @@ mod3 / mrl3 / ctc / ccl 的格式是社区逆向出来的
 | 用聊天记录当**线索**去查源码，然后引源码定案 | **推荐形态** |
 | 凭一句聊天写 `verified_by: 工具作者` | **不允许** |
 
-最危险的一步是**身份**：Discord 上的显示名**不是身份证明**（纪律 71）。
+最危险的一步是**身份**：Discord 上的显示名**不是身份证明**。
 ⇒ 硬规矩：**要凭聊天升到 `工具作者` 档，那个 handle 必须先登记在
 `reference/tools.yaml` 的 `community_handles` 里，并写明凭据（`corroboration`）。**
 可接受的凭据是**语料内自证** —— 例如反复说 "my mod manager" 并讨论自家实现；
@@ -210,7 +210,7 @@ mod3 / mrl3 / ctc / ccl 的格式是社区逆向出来的
 | "sampler 和 cbuffer 我也不知道是什么，只知道不要碰" | `knowledge_kind: 未知` + `confidence: 存疑` |
 | "我对于 mrl3 的理解还非常不足且片面" | 整篇降级为 `经验` |
 | "channel breakdown not explicitly detailed" | `knowledge_kind: 未知`（表里留空 + note） |
-| 两处权威来源互相冲突 | `confidence: 存疑` + 建矛盾原子 |
+| 两处权威来源互相冲突 | `confidence: 存疑` + 建矛盾条目 |
 
 ### 时效推导（不靠逐句人工标注）
 
@@ -219,21 +219,21 @@ knowledge_kind ∈ {参数, 概念, 症状}  → 默认长寿，toolchain_era �
 knowledge_kind == 操作              → 绑定 toolchain_era；era=legacy_279 即视为过时
   **2026-08-18 复核：这条规则没有任何检索代码实现。**
      全仓 grep `legacy_279` 在 python 侧只命中一处，读的是 lexicon 的 `era_markers`
-     （**查询侧**词面标记），不是原子的 `toolchain_era` 字段。
+     （**查询侧**词面标记），不是条目的 `toolchain_era` 字段。
   它的消费方在**提示层**：`eval/ask.py` 把该字段递给作答的 agent，由 agent 判断。
   ⇒ 所以它是**约定**，不是**机制** —— 改这个字段**不会**改变检索排序。
-     而检索侧真正的过时项读的是原子 `status` + 查询侧 `era_markers`。
-knowledge_kind == 排错              → 症状长寿、解决手段随世代变，能拆就拆成两条
+     而检索侧真正的过时项读的是条目 `status` + 查询侧 `era_markers`。
+knowledge_kind == 排错              → 症状长寿、解决手段随时代变，能拆就拆成两条
 ```
 
 **同一篇过时文档里，操作已死而参数仍活** —— 见
-[s4-ctc-physics-params-baseline](../knowledge/atoms/s4-ctc-physics-params-baseline.md)
-与 [s4-ctc-create-workflow-legacy-279](../knowledge/atoms/s4-ctc-create-workflow-legacy-279.md) 这一对。
+[s4-ctc-physics-params-baseline](../knowledge/entries/s4-ctc-physics-params-baseline.md)
+与 [s4-ctc-create-workflow-legacy-279](../knowledge/entries/s4-ctc-create-workflow-legacy-279.md) 这一对。
 
 ### 待查证队列
 
-`confidence != 已验证` 且 `knowledge_kind ∈ {概念, 参数}` 的原子 → 自动入队，去插件源码里对答案。
-仲裁者（本机可读）：
+`confidence != 已验证` 且 `knowledge_kind ∈ {概念, 参数}` 的条目 → 自动入队，去插件源码里对答案。
+依据源码（本机可读）：
 
 ```
 E:\Data\Github\Python\MHW_Model_Editor-main   # mod3 / mrl3 / ctc / ccl 解析器
@@ -242,7 +242,7 @@ E:\Data\Github\Python\RE-Chain-Editor         # chain / chain2 / clsp
 E:\Data\Github\Python\Modding-Toolkit         # 上层流程与预设
 ```
 
-本机还有几个此前没登记的仲裁者，**旧流程的问题优先查第一个**：
+本机还有几个此前没登记的依据源码，**旧流程的问题优先查第一个**：
 
 ```
 E:\Data\Github\Python\Easier_Mod3_Importer_Exporter_for_Blender44   # 旧流程的 mod3/mrl3 读写（Asterisk）
@@ -302,10 +302,10 @@ E:\Data\Github\Python\Modder-Batch-Tool       # 教程里的「批量插件」
 ### 矛盾检测（一等机制）
 
 判据：同 `(engine, format, 参数名)` 出现不同取值 → 进待审队列。
-首个真实样本：[s5-albedo-compression-format-conflict](../knowledge/atoms/s5-albedo-compression-format-conflict.md)
+首个真实样本：[s5-albedo-compression-format-conflict](../knowledge/entries/s5-albedo-compression-format-conflict.md)
 （同一权威 wiki 的两页对 albedo 推荐 BC1 vs BC7）。
 
-**矛盾原子要保留而非裁决掉**——Agent 应如实说明存在两种主张，而不是随机挑一个当权威答案。
+**矛盾条目要保留而非裁决掉**——Agent 应如实说明存在两种主张，而不是随机挑一个当权威答案。
 
 ### edges 的分级要求
 
@@ -314,7 +314,7 @@ E:\Data\Github\Python\Modder-Batch-Tool       # 教程里的「批量插件」
 - **入库时强制**：`superseded_by`、`root_cause_of`（仅当已知）
 - **其余惰性补充**：在你审阅时、或 Agent 答错时才补
 - **`analogous_to` 按阶段门控**，不设静态检索权重（见 taxonomy.yaml）
-- 别想一次连全。空边的原子仍然可用。
+- 别想一次连全。空边的条目仍然可用。
 
 ---
 
@@ -359,17 +359,17 @@ aliases: [顶点组没变, 重命名没反应]
 （何时不适用）
 
 ## 相关
-[[其它原子 id]]
+[[其它条目 id]]
 ```
 
-### 「症状」类原子的特殊模板
+### 「症状」类条目的特殊模板
 
 ```markdown
 knowledge_kind: 症状
 edges:
-  root_cause_of_reverse: [根因原子1, 根因原子2, ...]
+  root_cause_of_reverse: [根因条目1, 根因条目2, ...]
 
 ## 症状
 ## 鉴别要点        ← 表格：# / 具体原因 / 检查方法
-## 本原子的用法    ← 声明「正文不含解法，解法由反向边带出」
+## 本条目的用法    ← 声明「正文不含解法，解法由反向边带出」
 ```

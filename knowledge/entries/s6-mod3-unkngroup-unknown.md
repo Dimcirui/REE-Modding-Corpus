@@ -24,7 +24,7 @@ edges:
 aliases: [UnknGroupStuff, unknOffset, unkn1, unkn2, unkn3, unkn4, unkn5, boneUnkn, weightDynamics, shadowFlag, renderMode, mod3 未知字段, 这个字段是干什么的]
 ---
 
-## 这条原子的用途：护栏
+## 这条的用途：护栏
 
 有人问「mod3 里 XX 字段是干什么的」时，如果答案在下面这张表里，
 **正确回答是「不知道」**，而不是编一个听起来合理的解释。
@@ -63,14 +63,14 @@ aliases: [UnknGroupStuff, unknOffset, unkn1, unkn2, unkn3, unkn4, unkn5, boneUnk
 剩下的未知缩小成一个具体问题：**为什么游戏文件里会出现 5**
 （公式只能产出 1, 9, 17…）。
 
-> 这印证纪律 3：`未知` 原子必须能被降级/拆分。
+> 这印证了一条规则：`未知` 条目必须能被降级/拆分。
 > 若不定期重跑待查证队列，Agent 会一直说「这个字段没人知道」
 > ——而实际上它已经解了大半。
 
-## 这里有一条纪律
+## 这里有一条规则
 
 `weightDynamics = 5` 与 `renderMode` 的取值语义
-是**当前世代的未知**，不是旧世代遗留。
+是**当前时代的未知**，不是旧时代遗留。
 所以本条 `toolchain_era: current`，且必须留在待查证队列里定期重跑——
 `未知` 是关于我们此刻认知状态的断言，会过期。
 

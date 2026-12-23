@@ -17,7 +17,7 @@ status: current
 # 2026-08-16 审阅：原写 `源码已定案`，但本条 source 里**一个源码来源都没有**
 #    （只有社区 wiki + 作者校对）。schema 对该取值的要求是「把源码位置写进 source」。
 #    ⇒ 降回 `待查证`。modinfo.ini 只被 Fluffy 读这件事应在 Fluffy 侧可查，
-#      但 Fluffy 不在仲裁者清单里，所以是降档而不是去补。
+#      但 Fluffy 不在依据源码清单里，所以是降档而不是去补。
 verification_status: 待查证
 last_verified: 2026-08
 source:
@@ -84,11 +84,11 @@ MyModName/
 
 准确的说法：**不依赖 REFramework 分发时**，Wilds / RE9 的贴图仍需打进 patch pak；
 但配新版 REFramework（散文件加载）之后**已经支持 loose file**
-→ [[s7-mhwilds-re9-texture-requires-patch-pak]]（该原子标题即是这条更正）
+→ [[s7-mhwilds-re9-texture-requires-patch-pak]]（该条目标题即是这条更正）
 → 机制见 [[s7-re-loose-file-beats-pak]]
 
-这处错误的形态值得记：**本条拿被链接的那条原子当证据，而那条原子正文写的是相反的结论。**
-⇒ 判据：**链接不等于同意** —— 引用另一条原子时要读它现在说什么，不是记忆里它说什么。
+这处错误的形态值得记：**本条拿被链接的那条当证据，而那条正文写的是相反的结论。**
+⇒ 判据：**链接不等于同意** —— 引用另一条时要读它现在说什么，不是记忆里它说什么。
 
 ## 相关
 [[s6-texture-path-conventions]] · [[s7-mhwilds-re9-texture-requires-patch-pak]]

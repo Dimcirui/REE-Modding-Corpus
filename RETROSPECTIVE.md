@@ -10,9 +10,9 @@ design and of what the evaluation harness found.
 
 A retrieval corpus for a question-answering agent in one narrow domain: replacing
 character models in RE Engine and MT Framework games. Knowledge was stored as
-hand-written atoms (one assertion per file) with metadata built to drive agent behaviour:
-confidence, provenance, toolchain era, `superseded` status and typed edges. A nine-arm
-harness measured whether retrieval over it worked.
+hand-written entries (one assertion per file) with metadata built to drive agent behaviour:
+confidence, provenance, toolchain era, `superseded` status and typed edges. A harness comparing nine
+retrieval configurations measured whether retrieval over it worked.
 
 ## Why it stopped
 
@@ -28,7 +28,7 @@ time, and in September that time ran out.
 |---|---|
 | Top-k hybrid retrieval over finely split units | The model cannot read the whole corpus or search it on its own |
 | One-hop expansion along typed edges | The model will not follow relations on its own |
-| Progressive disclosure (summary → atom → source) | Context is expensive and has to be rationed for the model |
+| Progressive disclosure (summary → entry → source) | Context is expensive and has to be rationed for the model |
 
 Around mid-2026 frontier models stopped needing all three. They could navigate a body of
 files directly: search it, open what looked relevant and decide what to read next. At that
@@ -45,7 +45,7 @@ this harness.
 These do not depend on how the knowledge is retrieved.
 
 - **The knowledge that cannot be searched for.** A spot check asked whether a strong model
-  with web search could answer the questions behind a sample of load-bearing atoms without
+  with web search could answer the questions behind a sample of heavily referenced entries without
   the corpus. Generic material was answerable, sometimes more completely than here. What was
   not answerable was the in-game test results, tool authors' own statements and assertions
   checked line by line against plugin source. Model capability does not substitute for
@@ -53,16 +53,16 @@ These do not depend on how the knowledge is retrieved.
 - **Obsolete is a status, not an error.** Users arrive holding old tutorials. Keeping
   superseded assertions and marking them is what lets an agent say "that is the old way".
   Knowledge decays by toolchain generation, not by time since last access.
-- **Evaluation on organic queries, split by query type.** Synthetic queries written from the
-  atoms reused the atoms' own vocabulary. They made ranking look better than it was and
+- **Evaluation on real user queries, split by query type.** Synthetic queries written from the
+  entries reused the entries' own vocabulary. They made ranking look better than it was and
   flipped the ranking of retrievers (see [FINDINGS.md](FINDINGS.md), conclusion 7). Queries
   whose correct behaviour is "I don't know" or "which game?" need separate scoring from
   answerable ones.
-- **Granularity and metadata before algorithms.** Moving lookup tables out of the atoms
+- **Granularity and metadata before algorithms.** Moving lookup tables out of the entries
   improved ranking with no retriever change. Engine filtering and staleness reranking did
   more than any change of retrieval algorithm (FINDINGS, conclusion 2).
-- **Guards that block only what is mechanical and fixable.** Everything that takes judgement
-  is reported, not blocked, and every guard is tested against the exact form of the mistake
+- **Build checks that block only what is mechanical and fixable.** Everything that takes judgement
+  is reported, not blocked, and every check is tested against the exact form of the mistake
   it exists to catch.
 
 ## What was overturned or never built
@@ -76,5 +76,5 @@ These do not depend on how the knowledge is retrieved.
 ## If this is picked up again
 
 The cheapest high-value step is to run the successor approach through the same harness,
-using the organic query set, which stays private. "It is better" would then be a number
+using the real user query set, which stays private. "It is better" would then be a number
 instead of an impression.

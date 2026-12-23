@@ -22,7 +22,7 @@ source:
 edges:
   analogous_to: [s4-chain-tuning-which-knob-first]
   references: [s4-ctc-chain-head-tail-node-roles, s4-ctc-reduce-self-rate-not-angle]
-  # 不加 conflicts_with —— 冲突的另一方是**源码 tooltip**，不是某条原子。
+  # 不加 conflicts_with —— 冲突的另一方是**源码 tooltip**，不是另一个条目。
   #    已登记在 reference/ctc-params.yaml 的 conflicts.damping_recommended_range。
   #    （曾误指向 s4-ctc-chain-params，但那条并未断言阻尼取值 —— 那会是个凭空造出来的冲突。）
 aliases: [Dampening, Elasticity, Reduce Self Rate, 物理参数怎么调, 万能参数,
@@ -61,7 +61,7 @@ Reduce Self Rate = 0.3
 > **本项目不裁决。** 已登记进 `reference/ctc-params.yaml` 的 `conflicts` 段
 > （`damping_recommended_range`）—— 被问到"阻尼填多少"时**两个都要说**。
 
-需要留意的是：本原子 `verified_by: 游戏内实测`（这组值是有人真在游戏里用过的），
+需要留意的是：本条目 `verified_by: 游戏内实测`（这组值是有人真在游戏里用过的），
 而源码那句是**工具作者的通用建议**。两者不是同一种断言 ——
 「我用 0.4 效果不错」和「一般人应该填 0~0.1」可以同时为真。
 
@@ -84,15 +84,15 @@ Reduce Self Rate = 0.3
   所以旧预设里「把 FixedEnd 设成 1」这一步，在现行流程里等价于
   **把那个节点直接挂在 chain 下面**。
 
-## 时效说明（本原子的关键示范）
+## 时效说明（本条目的关键示范）
 
-出处文档整体已过时——它描述的是 **Blender 2.79 + CTC-MHW-Editor** 世代的操作路径，
+出处文档整体已过时——它描述的是 **Blender 2.79 + CTC-MHW-Editor** 时代的操作路径，
 那条路径已被 [[s4-ctc-create-workflow-legacy-279]] 标记为 `superseded`。
 
-但**参数结论跨世代有效**：`knowledge_kind: 参数` ⇒ `toolchain_era: era_agnostic`。
+但**参数结论跨版本有效**：`knowledge_kind: 参数` ⇒ `toolchain_era: era_agnostic`。
 换了新插件后，这些数值照用，只是填参数的入口变了。
 
-这就是「同一篇过时文档里，操作已死而参数仍活」——过时判定必须在**原子级**而非文档级进行。
+这就是「同一篇过时文档里，操作已死而参数仍活」——过时判定必须在**条目级**而非文档级进行。
 
 ### 查证落点：**只能实测**（核不出的原因）
 

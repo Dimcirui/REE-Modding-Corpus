@@ -64,7 +64,7 @@ if len(evaluatedData.vertex_colors) > 0:
 ## 为什么这条是 `exception_to` 而不是修正
 
 [[s6-mod3-hard-limits]] 说的「4 层」本身没错——格式确实存在 4 层 UV 的 blocktype。
-它只是**没有说明适用范围**。按纪律，这属于范围限定（`exception_to`），
+它只是**没有说明适用范围**。按规则，这属于范围限定（`exception_to`），
 不是依据错误（`superseded_by`）。
 
 ## 相关

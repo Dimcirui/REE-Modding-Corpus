@@ -54,7 +54,7 @@ terms:
       头发做到 `wst` 都是常见做法 ⇒ **从部位名词推不出他在改哪个文件**。
       命中本条且接下来要落到**文件 / 路径 / 槽位上限 / 物理格式**时，
       必须先问「这块是做在哪个装备部位上的」，见 taxonomy.clarification_rules。
-      详见 knowledge/atoms/s_extract-slot-vs-model-region.md
+      详见 knowledge/entries/s_extract-slot-vs-model-region.md
 
   # 同形症状词（F95）：两侧都有这个现象，但机制与排查步骤完全不同。
   #    这类词**不能当引擎标记**，必须触发澄清。
@@ -92,7 +92,7 @@ terms:
     engine: [RE_Engine, MT_Framework]
     level_signal: L1
     stage_hint: [S4_physics]
-    note: 待补原子（eval q036 缺口）
+    note: 待补条目（eval q036 缺口）
 
   - canonical: 透明重叠三角面
     aliases: [三角面, 透明穿插, 透明材质重叠, 半透明闪]
@@ -111,7 +111,7 @@ terms:
     engine: [RE_Engine]
     level_signal: L3
     stage_hint: [S5_material]
-    note: 待补原子（eval q046 缺口）。相关背景：RE Engine 用 UV2 承载血迹与湿身
+    note: 待补条目（eval q046 缺口）。相关背景：RE Engine 用 UV2 承载血迹与湿身
 
   - canonical: 运行时热更新
     aliases: [热更新, 热重载, 不重启游戏, 实时生效]
@@ -408,7 +408,7 @@ terms:
       `level_signal` 从 L5 降为 L4：pfb 已经是**排查动作**（q042 / q044 都是普通制作者在问），
       不再是只有工具作者才碰的东西。
 
-# 世代识别词 —— 命中即提示提问者可能在看旧教程
+# 时代识别词 —— 命中即提示提问者可能在看旧教程
 era_markers:
   legacy_279:
     - Blender 2.79
@@ -416,7 +416,7 @@ era_markers:
     - CTC-MHW-Editor
     - CTC Tools
     - Create CTC File
-    # 以下四条是「概念级」世代识别词：提问里出现它们，说明对方读的是旧 wiki
+    # 以下四条是「概念级」时代识别词：提问里出现它们，说明对方读的是旧 wiki
     # ——因为这些概念在当前工具链里已经不存在或已被自动处理
     - Split Weight Notation
     - Coerce Fourth Negative Weight

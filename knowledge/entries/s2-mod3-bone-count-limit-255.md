@@ -43,7 +43,7 @@ aliases: [骨骼上限, 255, 511, MAX_BONES_TOTAL, MAX_BONE_FUNCTION, MhBone_, b
 其中 **255 被用作「无」的哨兵值**（源码里 `boneParent = 255` 即无父级），
 所以可用**骨骼索引**只有 0–254。
 
-> **一处更正**：本原子此前写过「boneFunction 255 不可用，因为它是哨兵」——
+> **一处更正**：本条目此前写过「boneFunction 255 不可用，因为它是哨兵」——
 > **那是错的**。哨兵 255 出现在重映射表的**值**（骨骼索引）里，
 > 不是**键**（boneFunction）里。
 > **boneFunction 255 作为编号本身完全合法。**

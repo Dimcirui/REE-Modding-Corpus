@@ -1,8 +1,8 @@
 # REE-QA 知识分类法 —— L2 分类层
 #
 # 定位：本文件只提供「过滤 / 导航」用的维度取值表。
-# 铁律：原子只引用此处的 key，绝不依赖目录路径。
-#       => 重新分类 = 改本文件 + 批量改标签，永不移动/重命名原子。
+# 铁律：条目只引用此处的 key，绝不依赖目录路径。
+#       => 重新分类 = 改本文件 + 批量改标签，永不移动/重命名条目。
 # 预期：早期频繁变更。变更记录写在文件末尾 changelog。
 
 version: 0.2.0
@@ -148,7 +148,7 @@ engines:
     note: |
       MHWI 属于此引擎。MT 是 RE Engine 的前身，RE Engine 处处有 MT 的影子，
       且 MHW Model Editor 的作者把 MT 的流程向 RE 统一了 —— 所以工作流骨架相近。
-      但格式与术语两套。检索纪律见 edge_types.analogous_to。
+      但格式与术语两套。检索规则见 edge_types.analogous_to。
 
 games:
   - {key: MHWs,  name: 怪物猎人荒野,     engine: RE_Engine,    editor: RE-Mesh-Editor}
@@ -162,10 +162,10 @@ games:
   # 真实查询驱动的扩展：用户不理会我们的范围边界（eval q047）
   - {key: MHRise, name: 怪物猎人崛起,    engine: RE_Engine,    editor: RE-Mesh-Editor, mdf_version: 23}
   # 2026-08-16 纳入三个「对照用」作品。它们**不是覆盖目标**（资料很少），
-  #   但已散见于多条原子（权重上限 / pak_mods / chain2 版本 / mdf 版本 / null 贴图路径），
+  #   但已散见于多条（权重上限 / pak_mods / chain2 版本 / mdf 版本 / null 贴图路径），
   #   此前只能被迫写成 `game: [ALL]`。
   #   判据：`[ALL]` 的含义是「跨游戏通用」—— 把一条只讲 DD2 的断言标成 ALL，
-  #     是**标签在说谎**（同纪律 71 那一类：字段被拿来将就，而不是描述事实），
+  #     是**标签在说谎**（同一类问题：字段被拿来将就，而不是描述事实），
   #     而且会让一条 DD2 专属知识去匹配 MHWI 的提问。
   #   ⇒ 「承认它存在」比「让它冒充通用」便宜得多，且**只增枚举、不改任何机制**。
   #   `coverage: 对照用` 是给覆盖度报表看的：**别把它们的空白算成缺口**。
@@ -173,14 +173,14 @@ games:
   - {key: MHS3,  name: 怪物猎人物语3,    engine: RE_Engine,    editor: REE-Content-Editor, coverage: 对照用}
   - {key: PRAG,  name: 识质存在,         engine: RE_Engine,    editor: REE-Content-Editor, coverage: 对照用}
   - {key: DMC5,  name: 鬼泣5,           engine: RE_Engine,    editor: RE-Mesh-Editor, coverage: 对照用}
-  # DMC5 是 2026-08-28 补声明的：它此前**已经被一条原子用作 game 值**
+  # DMC5 是 2026-08-28 补声明的：它此前**已经被一条用作 game 值**
   # （s1-ree-to-tpose-game-detection-two-tier-disambiguation —— 矩阵归零判游戏时
   #  RE4R 与 DMC5 的 40 根肢体骨命名逐一相同，只能靠特征骨 `Stomach` 分开），
-  # 而枚举里没有它、也没有任何守卫会说话。补声明的同时加了枚举守卫。
+  # 而枚举里没有它、也没有任何检查会说话。补声明的同时加了枚举检查。
   - {key: ALL,   name: 跨游戏通用,       engine: null,         editor: null}
 
 # 构建变体 —— B3 发现的新轴（F22）
-# 与 engine_generations 不同：那是"不同游戏的世代差异"，这是"同一游戏的不同构建"。
+# 与 engine_generations 不同：那是"不同游戏的时代差异"，这是"同一游戏的不同构建"。
 # RE2/RE3/RE7 的 RT 与 Non-RT 是**完全不同的构建**，资产互不兼容。
 build_variants:
   - key: non_rt
@@ -194,7 +194,7 @@ build_variants:
   - key: variant_agnostic
     name: 与构建变体无关
 
-# 引擎世代 —— spike-00 F8：例外的第二个维度。有些约束按世代分界，不按游戏
+# 引擎时代 —— spike-00 F8：例外的第二个维度。有些约束按时代分界，不按游戏
 engine_generations:
   - key: pre_wilds
     name: MH Wilds 之前
@@ -206,7 +206,7 @@ engine_generations:
     traits: [贴图默认要打进 patch pak, NRRC 等新贴图类型出现]
     # 2026-08-16 审阅修正：原文写「贴图**必须**打进 patch pak」——那是无条件禁止，已不成立。
     #    配新版 REFramework 的散文件加载后，Wilds/RE9 的贴图**可以**作为 loose file。
-    #    见 knowledge/atoms/s7-mhwilds-re9-texture-requires-patch-pak.md（标题即这条更正）
+    #    见 knowledge/entries/s7-mhwilds-re9-texture-requires-patch-pak.md（标题即这条更正）
     #    trait 是**分类维度的描述**，被多处引用；这里写死一个绝对句，
     #       会让所有按 wilds_plus 过滤的地方都继承一个过期约束。
 
@@ -219,7 +219,7 @@ knowledge_kinds:
   - key: 参数
     name: 参数取值与经验配方
     lifespan: 长
-    note: 跨世代有效，只是入口变了。旧文档里最值得抢救的部分。
+    note: 跨版本有效，只是入口变了。旧文档里最值得抢救的部分。
   - key: 概念
     name: 格式语义、原理、字段含义
     lifespan: 长
@@ -230,54 +230,54 @@ knowledge_kinds:
     note: |
       spike-00 F1。正文只写「现象 + 鉴别要点」，**不含解法**。
       解法一律由 root_cause_of 反向边带出。
-      检索命中症状原子时，Agent **必须**扩展其全部候选根因。
+      检索命中症状条目时，Agent **必须**扩展其全部候选根因。
       症状描述比解决手段长寿得多，所以单独立类。
   - key: 排错
     name: 单一根因的症状→原因→解决
     lifespan: 中
-    note: 若一个症状对应多个根因，改用「症状」+ N 条根因原子。
+    note: 若一个症状对应多个根因，改用「症状」+ N 条根因条目。
   - key: 未知
     name: 已知的未知（明确记录"这块没搞清楚"）
     lifespan: 长
     note: 关键护栏。防止 Agent 在知识空洞处幻觉。应优先于任何低置信度推测被检索到。
 
-# 工具链世代 —— 整篇文档级别的过时判定
+# 工具链时代 —— 整篇文档级别的过时判定
 toolchain_eras:
   - key: legacy_279
-    name: Blender 2.79 世代
+    name: Blender 2.79 时代
     stack: [Mod3-MHW-Importer, CTC-MHW-Editor]
     status: obsolete
   - key: current
-    name: Blender 2.93+/4.x 世代
+    name: Blender 2.93+/4.x 时代
     stack: [MHW_Model_Editor, RE-Mesh-Editor, RE-Chain-Editor, Modding-Toolkit,
             REE-Content-Editor]     # 2026-08-16 补：REECE 此前不在任何 stack 里
     status: active
     # 2026-08-16 澄清「status 到底管什么」（作者提问）：
-    #   **它不驱动任何代码。** 过时判定的规则写在 schema/atom.schema.md：
+    #   **它不驱动任何代码。** 过时判定的规则写在 schema/entry.schema.md：
     #      `knowledge_kind == 操作` 且 `toolchain_era == legacy_279` ⇒ 视为过时。
     #      status 是纯文档字段。
     #   **2026-08-18 复核纠正上面这段的最后一句**：原文写「机制认的是 legacy_279
     #      这个 key」—— **那句不准**。全仓 grep `legacy_279`，python 侧**只有一处命中**，
     #      是 `eval/run_spike01.py:237` 读 **lexicon 的 `era_markers`**（查询侧词面标记），
-    #      **不是**读原子的 `toolchain_era` 字段。
+    #      **不是**读条目的 `toolchain_era` 字段。
     #      ⇒ 即：**这条过时规则没有任何检索代码实现它。**
     #      但它不是废的 —— 它的**消费方在提示层**：`eval/ask.py:165` 把 `toolchain_era`
     #        连同其他元数据递给作答的 agent，由 agent 去判断过时。
-    #      ⇒ 判据：**「机制」要说清在哪一层** —— 检索层 / 提示层 / 守卫层是三回事，
+    #      ⇒ 判据：**「机制」要说清在哪一层** —— 检索层 / 提示层 / 检查层是三回事，
     #        混着说会让人以为改了字段就会改排序（不会）。
     #   同时补一句 2026-08-18 查到的：**`stack` 这个键也没有任何消费方**，
     #      与 `status` 同属纯文档。真正被代码读的只有 **era 的 `key`** ——
-    #      `pipeline/build_index.py:3115` 拿它当原子 `toolchain_era` 字段的合法取值白名单。
+    #      `pipeline/build_index.py:3115` 拿它当条目 `toolchain_era` 字段的合法取值白名单。
     #   所以「RE-Mesh-Editor / RE-Chain-Editor 已于 2026-04-01 停止支持」
     #      **不该**通过把这里改成 obsolete 来表达 —— 那会让整代知识被判死。
-    #   判据（纪律 70：手段≠约束）：**工具停止支持 ≠ 那一代知识过时。**
+    #   判据（手段≠约束）：**工具停止支持 ≠ 那一代知识过时。**
     #      EOS 的含义是「不再有新修复」；而 toolchain_era 量的是
     #      「**操作路径还成不成立**」—— 插件照样能装能用，路径仍然成立。
     #   ⇒ 工具的生死写在 reference/tools.yaml 的 `maintenance_status`（已标），
     #      **era 保持 current**。等到真出现「这条操作路径走不通了」的知识，
-    #      再考虑加第三个世代 key —— 现在加只会让每条原子的 toolchain_era 变歧义。
+    #      再考虑加第三个时代 key —— 现在加只会让每条的 toolchain_era 变歧义。
   - key: era_agnostic
-    name: 与世代无关
+    name: 与时代无关
     status: active
 
 # 受众层级 —— 只作标签，不作目录。用于调节回答深浅与披露停在哪一层。
@@ -296,15 +296,15 @@ problem_types:
   - 兼容性
   - 效率技巧
   - 无需操作      # spike-00 F9：价值是「避免无效劳动」。如「不需要改 streaming 里的贴图」
-  # 2026-08-16 审阅补：`参数配置` 此前**已被 13 条原子使用，却从来不在本表里** ——
-  #   没有任何守卫检查 problem_type 的取值，所以它静默存在了很久（F184 那个洞的同型复现）。
+  # 2026-08-16 审阅补：`参数配置` 此前**已被 13 条使用，却从来不在本表里** ——
+  #   没有任何检查去核对 problem_type 的取值，所以它静默存在了很久（F184 那个洞的同型复现）。
   #   ⇒ 处理方式选「承认它」而不是「改掉 13 条」：它确实是一个独立类别
   #     （调参数取值，既不是"操作步骤"也不是"原理概念"），且改动面最小、可逆。
   #   与 `knowledge_kind: 参数` 不是同一回事：那个说的是**知识的时效寿命**，
   #     这个说的是**问题的形态**。两者可以共现，别互相替代。
   - 参数配置
-  # 2026-08-22 审阅补：`物理表现` 与上面那条同型 —— 已被 6 条 chain 物理原子使用，
-  #   却不在本表里（没有守卫检查取值，所以它静默存在）。按 `参数配置` 的先例「承认它」。
+  # 2026-08-22 审阅补：`物理表现` 与上面那条同型 —— 已被 6 条 chain 物理条目使用，
+  #   却不在本表里（没有检查去核对取值，所以它静默存在）。按 `参数配置` 的先例「承认它」。
   #   判据：它确实是一个独立的**问题形态** —— 用户手里没有报错、也不是在问原理，
   #     而是「进游戏了，但头发不动 / 乱飞 / 穿模」。既不是 `报错排查` 也不是 `原理概念`。
   #   与 `参数配置` 的分界：那个是「这个值该填多少」，这个是「动起来不对」。
@@ -326,8 +326,8 @@ severities:
 # ══════════════════════════════════════════════════════════════
 # L3 关系层：边类型
 # 上限 8 种，已封顶。类型再多就标不一致了。
-# 存储：写在原子 frontmatter 的 edges 字段，索引时用 networkx 建图。
-#       不引入图数据库，直到原子数超过 ~10k。
+# 存储：写在条目 frontmatter 的 edges 字段，索引时用 networkx 建图。
+#       不引入图数据库，直到条目数超过 ~10k。
 # ══════════════════════════════════════════════════════════════
 edge_types:
   - key: precedes
@@ -344,21 +344,21 @@ edge_types:
     retrieval_weight: 1.0
     use: |
       最值钱的边。允许跨阶段（如 UV2 损坏在导出环节，症状是入游戏后卡顿）。
-      命中「症状」类原子时必须沿反向边全量扩展。
+      命中「症状」类条目时必须沿反向边全量扩展。
 
   - key: requires
     name: 前置条件
     direction: A → B（A 需要 B）
     required: false
     retrieval_weight: 0.9
-    note: 可指向 reference/tools.yaml 里的工具实体，不必是原子。
+    note: 可指向 reference/tools.yaml 里的工具实体，不必是条目。
 
   - key: references
     name: 引用（格式链，或指向参考表）
     direction: A → B
     required: false
     retrieval_weight: 0.5
-    use: mod3 →材质名→ mrl3 →路径→ tex；原子 → reference/*.yaml
+    use: mod3 →材质名→ mrl3 →路径→ tex；条目 → reference/*.yaml
 
   - key: exception_to
     name: 例外/不适用
@@ -374,10 +374,10 @@ edge_types:
     syntax: |
       edges:
         exception_to:
-          - {target: atom-id, dimension: engine_generation}
+          - {target: entry-id, dimension: engine_generation}
 
   - key: analogous_to
-    name: 跨引擎/跨世代等价
+    name: 跨引擎/跨版本等价
     direction: 双向
     required: false
     retrieval_weight: null          # 有意为 null，见 gating
@@ -409,18 +409,18 @@ edge_types:
 
   # 第 9 个键，但**不是第 9 种边** —— 它是 root_cause_of 的反向记法。
   # 2026-08-28 补声明：`pipeline/build_index.py` 的 EDGE_TYPES 白名单里**早就有它**
-  # （边名拼错会被守卫拦下），只有这张表没写 ⇒ 「封顶 8 种」与实现对不上，
+  # （边名拼错会被检查拦下），只有这张表没写 ⇒ 「封顶 8 种」与实现对不上，
   # 而对不上的那一格恰好是 taxonomy 自己说「最值钱」的那种边。
   - key: root_cause_of_reverse
     name: 根因（反向记法）
-    direction: A ← B（B 是 A 的根因；写在**症状**原子上）
+    direction: A ← B（B 是 A 的根因；写在**症状**条目上）
     required: false
     retrieval_weight: 1.0
     note: |
       与 root_cause_of 语义相同，只是写在关系的另一端。
-      症状类原子知道「我的根因有哪几条」，而每条根因未必知道自己指向哪个症状 ——
+      症状类条目知道「我的根因有哪几条」，而每条根因未必知道自己指向哪个症状 ——
       所以这份清单写在症状那一侧，比拆成 N 条正向边更不容易漏。
-      模板见 schema/atom.schema.md「症状类原子的特殊模板」。
+      模板见 schema/entry.schema.md「症状类条目的特殊模板」。
       **建图时应当归一化成 root_cause_of 的反向遍历，不要当成独立的第 9 种关系。**
 
 # ══════════════════════════════════════════════════════════════
@@ -428,22 +428,22 @@ edge_types:
 # 反问不靠提示词凭感觉生成，由边上的分歧点确定性导出。
 # ══════════════════════════════════════════════════════════════
 clarification_rules:
-  - trigger: 命中原子挂 exception_to 且 dimension == game
+  - trigger: 命中条目挂 exception_to 且 dimension == game
     ask: 你做的是哪个游戏？
-  - trigger: 命中原子挂 exception_to 且 dimension == engine_generation
+  - trigger: 命中条目挂 exception_to 且 dimension == engine_generation
     ask: 你做的是 MH Wilds / RE9 这类较新的作品，还是 RE4 这类较早的？
-  - trigger: 命中原子挂 exception_to 且 dimension == asset_type
+  - trigger: 命中条目挂 exception_to 且 dimension == asset_type
     ask: 你改的是哪部分？（身体骨 / 面部骨 / 眼骨 / 物理骨）
   - trigger: 检索结果横跨两个 engine 且用户未指明
     ask: 你做的是 RE 系（mesh/mdf2）还是 MHWI（mod3/mrl3）？
     note: F5 —— engine 未确定是唯一允许走 analogous_to 的检索场景
-  - trigger: 命中原子有 ≥2 条 superseded_by 世代分支
+  - trigger: 命中条目有 ≥2 条 superseded_by 时代分支
     ask: 你用的是哪个插件 / Blender 版本？
-  - trigger: 命中原子有未满足的 precedes 上游
+  - trigger: 命中条目有未满足的 precedes 上游
     ask: 前面的「{上游阶段名}」做完了吗？
-  - trigger: 命中原子分布在 S4 的两条 route
+  - trigger: 命中条目分布在 S4 的两条 route
     ask: 你需要保留物理效果吗？
-  - trigger: 命中 knowledge_kind == 症状 的原子
+  - trigger: 命中 knowledge_kind == 症状 的条目
     ask: 按候选根因逐条引导排除（不是提问，是走 root_cause_of 反向边）
   - trigger: 检索置信度低且提问未含任何 lexicon 术语
     ask: 能描述一下具体现象吗（报错原文 / 截图 / 卡在哪一步）？
@@ -453,7 +453,7 @@ clarification_rules:
       8 条「信息不足」的真实提问里有 6 条要问的都是这个，而 `expect_clarification`
       的 dimension 里没有对应值 ⇒ 只能填 `other`。
       而这暴露了一个设计偏差：**其余澄清维度都是为"消歧元数据"设计的**
-      （哪个游戏 / 哪个世代 / 哪个部位 —— 都由 `exception_to` 的 dimension 触发），
+      （哪个游戏 / 哪个时代 / 哪个部位 —— 都由 `exception_to` 的 dimension 触发），
       **而真实的含糊提问缺的不是元数据，是"到底发生了什么"。**
       这一档与其他维度的实操差别：其他维度问完能**收窄检索**，
       这一档问完才**开始检索** ⇒ 别在它上面套 exception_to 那套触发逻辑。
@@ -468,7 +468,7 @@ clarification_rules:
       与上一条（跨引擎同形词）的区别是**歧义轴不同**：那条问「哪个引擎」，
       这条问「哪个槽位」，两条可以同时触发。
       只在需要落到具体文件/上限时才问 —— 纯概念提问不必打断。
-      见 knowledge/atoms/s_extract-slot-vs-model-region.md
+      见 knowledge/entries/s_extract-slot-vs-model-region.md
 
   - trigger: 提问命中 lexicon 里 ambiguous_across_engines == true 的症状词
     ask: 你做的是 RE 系（mesh/mdf2）还是 MHWI（mod3/mrl3）？
@@ -477,26 +477,26 @@ clarification_rules:
       已知的：**裸「棋盘格 / checkerboard / 格子」**（MT 与 RE 都有）。
       带颜色的说法才是引擎标记（「橙白」= RE、「灰白」= MT）。
       这与「检索结果横跨两个 engine」那条规则的区别是：
-      **这里检索结果可能只落在一侧**（因为别名恰好只挂在那一侧的原子上），
+      **这里检索结果可能只落在一侧**（因为别名恰好只挂在那一侧的条目上），
       所以不能靠"横跨"来触发 —— 必须由词表主动标记。
 
 # ══════════════════════════════════════════════════════════════
 # 并列存储（spike-00 F6 / F7）
 # ══════════════════════════════════════════════════════════════
 stores:
-  - path: knowledge/atoms/*.md
-    kind: 知识原子
+  - path: knowledge/entries/*.md
+    kind: 知识条目
     desc: 叙述性断言。有症状/原因/解决或概念解释。
   - path: reference/*.yaml
     kind: 查表型参考数据
     desc: |
       纯结构化事实（贴图类型×通道、装备 ID 表、骨骼名映射）。
-      做成原子会产生大量同构条目污染检索。原子用 references 边指向它。
+      做成条目会产生大量同构条目污染检索。条目用 references 边指向它。
       Agent 需能把它当**诊断步骤**查询 —— 例：「做了物理但没效果」
       可能根因是该装备本身不支持物理文件，这要查表才知道。
   - path: reference/tools.yaml
     kind: 工具实体
-    desc: 工具有版本/来源/依赖且独立演化，写进原子正文会造成重复且难更新。
+    desc: 工具有版本/来源/依赖且独立演化，写进条目正文会造成重复且难更新。
 
 changelog:
   - version: 0.2.0
@@ -505,7 +505,7 @@ changelog:
       落地 spike-00 的 10 项改动。
       阶段：+S_extract，S6_export 拆出 S7_package，S7_advanced → S9_advanced。
       新维度：engine_generations / necessities / severities。
-      knowledge_kind +症状；problem_type +无需操作；verified_by +工具作者（见 atom.schema.md）。
+      knowledge_kind +症状；problem_type +无需操作；verified_by +工具作者（见 entry.schema.md）。
       exception_to +dimension 枚举；analogous_to 改为阶段门控（去掉静态权重）。
       声明三类并列存储。
   - version: 0.1.0

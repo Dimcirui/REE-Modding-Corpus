@@ -76,7 +76,7 @@ faceBuffer = faceBuffer - vertexSub      # 导入
 face_array = np.array(faceList) + vertexSub   # 导出
 ```
 
-**实用含义**：任何**手改 mod3 二进制**里的面索引的做法（旧世代的十六进制流程），
+**实用含义**：任何**手改 mod3 二进制**里的面索引的做法（旧时代的十六进制流程），
 都必须先弄清这个网格的 `vertexSub` —— 直接照全局编号改必然错。
 
 ## 相关
